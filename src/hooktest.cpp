@@ -266,7 +266,8 @@ BYTE* call=code+128;call[0]=0xE8;*(DWORD*)(call+1)=(DWORD)fakeQueue-(DWORD)call-
  assert(fileHas(L"HP6VR.log","could not load ")==(argc==1));
  char from[300]="";where((DWORD)origCreateDevice,from,sizeof(from));
  // The first time an exe runs from a new place, Windows puts its compatibility layer (apphelp.dll) in front of its own Direct3D 9.
- assert(strstr(from,dll)==from||argc==1&&strstr(from,"apphelp.dll")==from);
+ if(argc==1&&strstr(from,"apphelp.dll")==from)dll="apphelp.dll";
+ assert(strstr(from,dll)==from);
  HWND w=CreateWindowExW(0,L"STATIC",L"hooktest",WS_POPUP,0,0,64,64,nullptr,nullptr,nullptr,nullptr);
  D3DPRESENT_PARAMETERS p={};p.Windowed=TRUE;p.SwapEffect=D3DSWAPEFFECT_DISCARD;p.BackBufferWidth=p.BackBufferHeight=64;p.BackBufferFormat=D3DFMT_X8R8G8B8;
  IDirect3DDevice9* dev=nullptr;
