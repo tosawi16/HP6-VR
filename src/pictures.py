@@ -153,7 +153,7 @@ def controls():
             for i,s in enumerate(lines):text(tx,ly+37+34*i,s,30,soft,False,a)
     for x,name,lines in((66,'Spells',('Hold the right trigger and draw the','spell with your arm.','Leviosa: point and reach to steer,','arm up fast to throw it.')),
      (566,'Potions',('Hold a bottle with trigger or grip:','left stick moves it, the wrist pours.','Stir in circles, fan the fire, wave','smoke away. Hold A to skip.')),
-     (1066,'Duels',('Tap the right trigger to cast, hold','it to charge. Tap the left to shield.','Squeeze a grip to leap to that side.','Caught: hold the trigger and swing.'))):
+     (1066,'Duels',('Tap the right trigger to cast, hold','it still to charge. Hold it and draw','a circle: Expelliarmus. Tap the left','to shield, squeeze a grip to leap.','Caught: hold the trigger and swing.'))):
         text(x,592,name,36,LIT,True);rule(x,612,468)
         for i,s in enumerate(lines):text(x,656+40*i,s,29,soft)
     im.alpha_composite(letter(34*k,'B'),(740*k,812*k));text(786,839,'Back',30)

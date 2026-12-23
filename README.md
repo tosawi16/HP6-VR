@@ -89,7 +89,7 @@ Names follow Meta Touch controllers.
 
 **Potions:** point at a bottle and hold the right trigger or grip. The left stick sends it away or brings it nearer, your wrist pours. With nothing in your hand, hold the trigger and move your hand: circles stir, up and down fans the fire. Wave to clear smoke, no button needed. A skipped potion counts as brewed.
 
-**Duels:** click the right trigger to cast, or hold it and let go for a stronger spell. Tap the left trigger to shield. Squeeze the left or right grip to leap to that side. When a spell has caught you, hold the right trigger and swing your arm left and right.
+**Duels:** click the right trigger to cast, or hold it with a still hand and let go for a stronger spell. For *Expelliarmus* hold it and draw a circle in the air. Tap the left trigger to shield. Squeeze the left or right grip to leap to that side. When a spell has caught you, hold the right trigger and swing your arm left and right.
 
 **Broom:** point the right controller where you want to fly.
 

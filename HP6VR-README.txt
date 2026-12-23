@@ -28,8 +28,8 @@ Potions:  point at a bottle and hold the right trigger or grip to take it, the l
 Leviosa:  look at a thing about 3 metres away, hold the right trigger and swing the arm left and right. It floats as long as you hold the
           trigger and goes where the wand points. Reach out to send it away, pull your hand back to bring it nearer; the left stick moves it, too.
           A quick arm up throws it, letting go drops it.
-Duels:    click the right trigger to cast, hold it and let go for a stronger spell. Tap the left trigger for a shield. Squeeze the left
-          or the right grip to leap to that side. Caught by a spell: hold the right trigger and swing the arm left and right.
+Duels:    click the right trigger to cast, hold it with a still hand and let go for a stronger spell. Expelliarmus: hold it and draw a
+          circle in the air. Tap the left trigger for a shield. Squeeze the left or the right grip to leap to that side. Caught by a spell: hold the right trigger and swing the arm left and right.
 
 Uses DXVK and OpenVR, see their licenses. Thanks to HP2VR, and to OBVR for how DXVK and SteamVR go together.
 Not connected with the makers of the game.

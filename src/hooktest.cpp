@@ -2,6 +2,7 @@
 #include "hp6vr.cpp"
 #undef NDEBUG
 #include <assert.h>
+#include <array>
 
 static bool fileHas(const wchar_t* name,const char* text){
  wchar_t path[MAX_PATH+32];swprintf_s(path,L"%s%s",folder,name);
@@ -151,8 +152,8 @@ static void testPotions(float dt){
  const Pose level=h.right;auto roll=[&](float r){const float c=cosf(r),s=sinf(r);for(int i=0;i<3;i++){float x=level.m[i][0],y=level.m[i][1];h.right.m[i][0]=x*c-y*s;h.right.m[i][1]=y*c+x*s;}};
  // The bottle follows at once: 40 % of the way in front of the game's own 15 %, and first upright again when the hand changes sides.
  a[1]=0;roll(.14f);step(2);assert(!a[1]);at(bottle,0xB64)=-1.57f;roll(1.5708f);step(2);assert(near1(a[1],.048f)&&at(bottle,0x24)==1);
- at(bottle,0xB64)=1.57f;step(2);assert(near1(a[1],.58f)&&at(g,0x990)==a[1]&&near1(acosf(at(bottle,0x24)),.728f)&&at(bottle,0xB78)==1.57f);
- at(bottle,0x20)=.53f;roll(-1.5708f);step(2);assert(near1(a[1],-.048f)&&near1(acosf(at(bottle,0x24)),.437f));at(bottle,0x20)=0;at(bottle,0x24)=1;step(2);assert(near1(a[1],-.58f));at(bottle,0x24)=1;roll(0);step(2);assert(!a[1]);
+ at(bottle,0xB64)=1.57f;step(2);assert(near1(a[1],.458f)&&at(g,0x990)==a[1]&&near1(acosf(at(bottle,0x24)),.575f)&&at(bottle,0xB78)==1.57f);
+ at(bottle,0x20)=.53f;roll(-1.5708f);step(2);assert(near1(a[1],-.048f)&&near1(acosf(at(bottle,0x24)),.345f));at(bottle,0x20)=0;at(bottle,0x24)=1;step(2);assert(near1(a[1],-.458f));at(bottle,0x24)=1;roll(0);step(2);assert(!a[1]);
  // Shaking up and down at 3 strokes back and forth a second passes the game's limit of .65, which falls by .05 a step.
  at(g,0x98C)=0;float most=0;for(int i=0;i<25;i++){for(int k=0;k<4;k++){h.right.m[1][3]=-.3f+.06f*sinf((i+k*.25f)*stepTime*18.85f);useHands(h,straightAhead,false,stepTime/4);}frameNo++;brewStep(g);most=max(most,at(g,0x98C)=max(0.f,min(1.f,at(g,0x98C))-.05f));}assert(most>.65f);
  // In smoke the hand's waving goes through, bottle or not.
@@ -161,7 +162,7 @@ static void testPotions(float dt){
  {float& gone=at(g,0xA3C);gone=0;int turns=0;float was=0;for(int i=0;i<50;i++){h.right=level;h.right.m[1][3]=-.3f+.08f*sinf(i*stepTime*12.566f);useHands(h,straightAhead,false,stepTime);frameNo++;brewStep(g);if(a[5]*was<0)turns++;if(a[5])was=a[5];assert(!a[4]);}
  assert(turns>=7&&turns<=9&&fabsf(gone-turns*.25f)<.3f);h.right=level;for(int i=0;i<3;i++)step(2);const float then=gone;step(2);assert(gone==then&&!a[5]);}
  // The left stick sends the bottle away from the player and back, never behind the hand; what is taken next starts where it is pointed at.
- at(g,0xA38)=10;{float p[3],q[3];step(2);brewSpot(p);h.ly=1;for(int i=0;i<50;i++)step(1);h.ly=0;step(2);brewSpot(q);assert(near1(q[0],p[0])&&near1(q[1],p[1])&&near1(p[2]-q[2],1.05f*50*dt)&&a[4]&&!input->keys[DIK_W]);
+ at(g,0xA38)=10;{float p[3],q[3];step(2);brewSpot(p);h.ly=1;for(int i=0;i<50;i++)step(1);h.ly=0;step(2);brewSpot(q);assert(near1(q[0],p[0])&&near1(q[1],p[1])&&near1(p[2]-q[2],1.6f*50*dt)&&a[4]&&!input->keys[DIK_W]);
  h.ly=-1;for(int i=0;i<400;i++)step(1);h.ly=0;brewSpot(q);assert(near1(from[2]-q[2],.15f));g[0xA24]=0;step(2);g[0xA24]=1;step(2);brewSpot(q);assert(near1(q[2],p[2]));}
  // A held for a second goes to the step behind the last one, "done", with the smoke gone; held on it does not skip the next potion. Practice and a recipe without that step run out of time.
  {auto &now=*(DWORD*)(g+0x604),&next=*(DWORD*)(g+0x608),&many=*(DWORD*)(g+0x614),&end=*(DWORD*)(g+0x618+2*0x14);const DWORD was[4]={now,next,many,end};many=2;end=7;at(g,0xA38)=at(g,0xA3C)=0;at(g,0xA4C)=0;
@@ -350,6 +351,9 @@ BYTE* call=code+128;call[0]=0xE8;*(DWORD*)(call+1)=(DWORD)fakeQueue-(DWORD)call-
  {static BYTE him[0x3AA8],model[8],drawn[0x2C],state[0xBC];static BYTE* who=him;harry=&who;*(BYTE**)(him+0x100)=model;*(BYTE**)(model+4)=drawn;*(BYTE**)(drawn+0x28)=state; // the smooth place wins
  float* mid=(float*)(state+0xB0);mid[0]=6.1f;mid[1]=feet[1]+bodyMiddle;mid[2]=5;auto again=[&]{firstPerson=false;viewFrame(b,look2,at,r,f,sh);firstPerson=true;viewFrame(b,look2,at,r,f,sh);};
  turnSeat(-1.5707963f);
+ // The body bobs, the eyes do not. A stair of 7 cm is taken in small steps, never too far, and a jump to another place at once.
+ {again();const float was=nowEyes[1];mid[1]+=.03f;frameNo++;again();assert(near0(nowEyes[1],was));mid[1]-=.03f;frameNo--;
+  float now=0,speed=0,most=0;for(int i=0;i<40;i++){const float then=now;follow(now,speed,.07f,dt);most=max(most,now-then);assert(now>=then&&now<.0701f);}assert(most<.007f&&now>.069f);follow(now,speed,3,dt);assert(now==3&&!speed);}
  // after a talk the way the game's camera looks, after a pause as before
  {static BYTE manager[0x614],*m=manager;static DWORD kind;*(DWORD**)(manager+0x610)=&kind;static DWORD player;static BYTE skips,chapter,loaded,codec[8],*codecNow=codec;video=&player;videoSkips=&skips;decoder=&codecNow;chapterSkips=&chapter;chapterLoaded=&loaded;BYTE** was=cameraManager;cameraManager=&m;auto show=[&](DWORD k){kind=k;scenes=1;onScreen();};
  show(menuCamera);again();assert(near0(f[2],-1));show(railCamera);show(menuCamera);again();assert(near0(f[0],1));for(int i=0;i<settling;i++)show(0x82B63C);assert(!newView);turnSeat(-1.5707963f);
@@ -381,6 +385,15 @@ BYTE* call=code+128;call[0]=0xE8;*(DWORD*)(call+1)=(DWORD)fakeQueue-(DWORD)call-
  // Held by a spell: seven turns of the arm free him, however slowly. With the trigger let go, or caught again, the game's own count stands.
  {float& f=*(float*)(him+0x3AA4);d.trigger=1;int turns=0;while(f<1&&turns<99){f+=.05f;useHands(d,straightAhead,false,dt);for(int i=0;i<25;i++){f=max(0.f,f-.012f);if(i<24||f<.9f)useHands(d,straightAhead,false,dt);}turns++;}assert(turns==7&&f>1);
   f=0;useHands(d,straightAhead,false,dt);assert(f==0);f=.004f;useHands(d,straightAhead,false,dt);assert(f==.004f);d.trigger=0;f=.5f;useHands(d,straightAhead,false,dt);f=.4f;useHands(d,straightAhead,false,dt);assert(f==.4f);f=0;}
+ // A click is a click, a trigger held still charges, and gestures leave the button alone. The first circle, however slow, brings one for the game: 180 counts on from where the hand is.
+ {auto pull=[&](float seconds,float wide,float high,float turn,float rest){int down=0,n=(int)(seconds/dt);LONG least=0,most=0;d.held=0;d.trigger=1;input->dx=0;
+   for(int i=0;i<n;i++){const float a=6.2832f*max(0.f,i*dt-rest)/turn;d.right.m[0][3]=wide*sinf(a);d.right.m[1][3]=high*cosf(a);useHands(d,straightAhead,false,dt);down+=input->buttons&1;least=min(least,input->dx);most=max(most,input->dx);}
+   d.trigger=0;int after=0;for(int i=0;i<200;i++){useHands(d,straightAhead,false,dt);after+=input->buttons&1;least=min(least,input->dx);}return std::array<int,4>{down,after,(int)most,(int)-least};};
+  auto click=pull(.15f,0,0,1,0),still=pull(1.5f,0,0,1,0),circle=pull(1.2f,.07f,.07f,1.2f,0),slow=pull(2.6f,.1f,.1f,2.5f,0),flat=pull(2,.15f,.02f,1,0),flick=pull(.2f,.3f,.3f,1.2f,0),late=pull(2,.1f,.1f,1.2f,.6f);const int tenth=(int)(.1f/dt);
+  assert(!click[0]&&abs(click[1]-tenth)<2&&abs(still[0]-(int)(1.2f/dt))<4&&!still[1]&&!flick[0]&&flick[1]);
+  assert(!circle[0]&&!circle[1]&&circle[2]>135&&circle[3]>250&&!slow[0]&&!slow[1]&&slow[3]>300&&!flat[0]&&!flat[1]&&flat[3]<330);
+  assert(late[0]>10&&late[0]<1.7f/dt&&!late[1]&&late[3]>300); // rested first: the charged Stupefy goes, then the circle comes
+  *(int*)(him+0x3A74)=5;auto held=pull(.2f,.07f,.07f,1.2f,0);assert(held[0]>10&&!held[1]);*(int*)(him+0x3A74)=0;d.trigger=0;d.right=straightAhead;} // held by a spell the button stays down, as before
  *(DWORD*)(him+0x1630)=0;d.held=Grab;useHands(d,straightAhead,false,dt);assert(turnedBody&&!input->keys[DIK_Q]&&!input->keys[DIK_E]);turnedBody=nullptr;useHands(Hands(),straightAhead,false,dt);input->dx=input->dy=0;memcpy(nowAhead,was,12);}
  int hand,ron,b1,b2;
  // Whose a part is: of three things in sight the one nearest to his middle is he, somebody 0.4 m away is not; the next frame starts from the front of the memory again.

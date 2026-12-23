@@ -53,6 +53,17 @@ static void harryPlace(float at[3]){ // the middle of his body
  for(int i=0;i<3;i++)at[i]=harryFeet[i]+(i==1?bodyMiddle:0);
  static bool said;if(!said)note("frame %u: Harry's smooth place not found, steps are used",frameNo);said=true;
 }
+// How high the eyes are goes by the ground: the middle of the body that is drawn bobs 3 cm up and down with every step, and sways a little while he stands.
+// The feet rise by 7 cm with every stair, so the eyes follow them on a spring that does not swing, an eighth of a second behind.
+static void follow(float& now,float& speed,float to,float seconds){
+ const float stiff=15,e=expf(-stiff*seconds),off=now-to,push=(speed+stiff*off)*seconds;
+ if(fabsf(off)>.5f){now=to;speed=0;}else{now=to+(off+push)*e;speed=(speed-stiff*push)*e;} // further is a jump to another place
+}
+static float groundHeight(){
+ static float now,speed;static unsigned at;static LARGE_INTEGER last;
+ if(at!=frameNo||fabsf(now-harryFeet[1])>.5f){LARGE_INTEGER t,f;QueryPerformanceCounter(&t);QueryPerformanceFrequency(&f);follow(now,speed,harryFeet[1],(float)(t.QuadPart-last.QuadPart)/f.QuadPart);last=t;at=frameNo;}
+ return now;
+}
 // From the game camera's right and forward axes and its place: the level axes the player sees along, and how far the view is from the camera, along them.
 // After a talk or a loading screen the player looks where the game's camera does: a lesson points it at its subject and keeps it there.
 // That camera still has its old direction in the first pictures and cuts to the new one a step (40 ms) later.
@@ -62,7 +73,7 @@ static bool potions;static float tableEye[3],tableAhead[3];
 static void viewFrame(const float right[3],const float look[3],const float place[3],float r[3],float f[3],float shift[3]){
  levelAxes(right,r,f);memcpy(nowAhead,f,12);memcpy(nowLook,look,12);shift[0]=shift[1]=shift[2]=0;
  bool table=potions&&(tableAhead[0]||tableAhead[2]);if(!firstPerson&&!table)return;
- float s[3],eye[3];if(table)memcpy(eye,tableEye,12);else{harryPlace(eye);eye[1]+=eyeHeight-bodyMiddle+lift;}
+ float s[3],eye[3];if(table)memcpy(eye,tableEye,12);else{harryPlace(eye);eye[1]=groundHeight()+eyeHeight+lift;}
  memcpy(nowEyes,eye,12);if(table)memcpy(seat,tableAhead,12);else if(newView)memcpy(seat,f,12);
  memcpy(f,seat,12);r[0]=-f[2];r[1]=0;r[2]=f[0];
  for(int i=0;i<3;i++)s[i]=eye[i]-place[i];
@@ -89,6 +100,7 @@ static float* floatingBody(){ // its place in the physics (x, y, z) and from +4 
  }__except(EXCEPTION_EXECUTE_HANDLER){return nullptr;}
 }
 static bool leading;static float leadTo[2]; // the hand leads it (hands.h), to this x and z; how high it floats is up to the game
+static bool heldBySpell(){return *(int*)(liveHarry()+0x3A74)==5;} // only in a duel
 // Held by a spell (Levicorpus) he gets free at 1. The game adds .05 for every turn of the mouse, left or right, and takes .3 off in a second: easy for
 // a mouse, too fast for an arm. So a turn counts .15 with the trigger held and nothing is lost between them: seven turns. One kind grows a little on its own.
 static void shakeFree(bool held){

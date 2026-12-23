@@ -66,8 +66,10 @@ static void __stdcall brewStep(BYTE* g){
   for(int i=0;i<3;i+=2){float now=at(held,0x40+i*4),fast=held==before?(now-place[i])/stepTime:0;place[i]=now;push[i]=8.1f*(to[i]-now)-1.2f*fast;}
   float n=max(1.f,hypotf(push[0],push[2])),flat=view[8]*view[8]+view[10]*view[10];
   pad[5]=-.1f*dot(push,view)/n;pad[4]=-.1f*dot(push,view+8)/n/max(flat,.2f);
-  float roll=1.3f*(brewRoll-copysignf(min(fabsf(brewRoll),.17f),brewRoll));                           // up to 10 degrees the hand counts as straight; bottles run from 67 degrees on, too far for a wrist
-  if(*(DWORD*)(held+0x50)==*bottleClass){pad[0]=at(g,0x998)=0;at(g,0x990)=pad[1]=tipBottle(held,max(-2.8f,min(2.8f,roll)),view)/3.14159f;}
+  // Up to 10 degrees the hand counts as straight. A bottle runs from 67 degrees on, by 7 (of the 15 to 60 a step wants) a second at 78 and 19 at 104: there, with the hand
+  // at 68, it goes on by less than the hand, to be poured drop by drop.
+  const float turned=max(0.f,fabsf(brewRoll)-.17f),roll=copysignf(min(1.15f*turned,.7f*turned+.458f),brewRoll);
+  if(*(DWORD*)(held+0x50)==*bottleClass){pad[0]=at(g,0x998)=0;at(g,0x990)=pad[1]=tipBottle(held,roll,view)/3.14159f;}
   if(swung)at(g,0x98C)+=.5f;
  }else if(smoke){
   // The game counts every turn of the mouse from left to right and back that is level to within 32 degrees, and wants 16 (.25 each at +A3Ch, from 4 on
@@ -110,7 +112,7 @@ static void brewHand(const Pose& right,bool grab,float stick,float seconds){
  static Pose before;Pose h=times(inverse(centre),right),tip=h;for(int i=0;i<3;i++)tip.m[i][3]-=h.m[i][2]*.3f;
  auto world=[&](float x,float y,float z,float* o){o[0]=-tableAhead[2]*x-tableAhead[0]*z;o[1]=y;o[2]=tableAhead[0]*x-tableAhead[2]*z;};
  world(h.m[0][3],h.m[1][3],h.m[2][3],brewFrom);for(int i=0;i<3;i++)brewFrom[i]+=tableEye[i];brewFrom[3]=1;
- world(-h.m[0][2],-h.m[1][2],-h.m[2][2],brewAlong);brewRoll=atan2f(-h.m[1][0],h.m[1][1]);brewGrab=grab;if(brewHolds&&fabsf(stick)>.2f)brewAway=max(-1.2f,min(1.2f,brewAway+1.05f*stick*seconds));
+ world(-h.m[0][2],-h.m[1][2],-h.m[2][2],brewAlong);brewRoll=atan2f(-h.m[1][0],h.m[1][1]);brewGrab=grab;if(brewHolds&&fabsf(stick)>.2f)brewAway=max(-1.2f,min(1.2f,brewAway+1.6f*stick*seconds));
  if(brewing){for(int i=0;i<3;i++)brewMoved[i]+=(tip.m[i][3]-before.m[i][3])*(i==2?-1:1);brewTime+=seconds;}
  before=tip;brewing=true;
 }
