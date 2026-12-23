@@ -1,0 +1,21 @@
+{
+  "controller_type": "oculus_touch",
+  "name": "HP6 VR - Touch",
+  "description": "HP6 VR default: hold the right trigger and move the arm to cast, a confirms and skips, b opens the menu.",
+  "bindings": {
+    "/actions/main": {
+      "sources": [
+        { "path": "/user/hand/left/input/joystick", "mode": "joystick", "inputs": { "position": { "output": "/actions/main/in/move" }, "click": { "output": "/actions/main/in/sprint" } } },
+        { "path": "/user/hand/right/input/joystick", "mode": "joystick", "inputs": { "position": { "output": "/actions/main/in/turn" }, "click": { "output": "/actions/main/in/centre" } } },
+        { "path": "/user/hand/right/input/trigger", "mode": "trigger", "inputs": { "pull": { "output": "/actions/main/in/cast" } } },
+        { "path": "/user/hand/right/input/grip", "mode": "button", "inputs": { "click": { "output": "/actions/main/in/grab" } } },
+        { "path": "/user/hand/right/input/a", "mode": "button", "inputs": { "click": { "output": "/actions/main/in/confirm" } } },
+        { "path": "/user/hand/right/input/b", "mode": "button", "inputs": { "click": { "output": "/actions/main/in/menu" } } },
+        { "path": "/user/hand/left/input/x", "mode": "button", "inputs": { "click": { "output": "/actions/main/in/target" } } },
+        { "path": "/user/hand/left/input/y", "mode": "button", "inputs": { "click": { "output": "/actions/main/in/nick" } } },
+        { "path": "/user/hand/left/input/trigger", "mode": "button", "inputs": { "click": { "output": "/actions/main/in/shield" } } },
+        { "path": "/user/hand/left/input/grip", "mode": "button", "inputs": { "click": { "output": "/actions/main/in/previous" } } }
+      ]
+    }
+  }
+}

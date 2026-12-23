@@ -1,0 +1,36 @@
+{
+  "action_sets": [ { "name": "/actions/main", "usage": "single" } ],
+  "actions": [
+    { "name": "/actions/main/in/move", "type": "vector2", "requirement": "suggested" },
+    { "name": "/actions/main/in/turn", "type": "vector2", "requirement": "suggested" },
+    { "name": "/actions/main/in/cast", "type": "vector1", "requirement": "suggested" },
+    { "name": "/actions/main/in/confirm", "type": "boolean", "requirement": "suggested" },
+    { "name": "/actions/main/in/menu", "type": "boolean", "requirement": "suggested" },
+    { "name": "/actions/main/in/target", "type": "boolean", "requirement": "optional" },
+    { "name": "/actions/main/in/nick", "type": "boolean", "requirement": "optional" },
+    { "name": "/actions/main/in/shield", "type": "boolean", "requirement": "optional" },
+    { "name": "/actions/main/in/sprint", "type": "boolean", "requirement": "optional" },
+    { "name": "/actions/main/in/centre", "type": "boolean", "requirement": "optional" },
+    { "name": "/actions/main/in/grab", "type": "boolean", "requirement": "optional" },
+    { "name": "/actions/main/in/previous", "type": "boolean", "requirement": "optional" }
+  ],
+  "default_bindings": [ { "controller_type": "oculus_touch", "binding_url": "hp6vr_bindings_touch.json" } ],
+  "localization": [
+    {
+      "language_tag": "en_US",
+      "/actions/main": "HP6 VR",
+      "/actions/main/in/move": "Walk (where you look)",
+      "/actions/main/in/turn": "Turn",
+      "/actions/main/in/cast": "Wand: hold and move the arm / menu click",
+      "/actions/main/in/confirm": "Confirm, interact, skip cutscene (Space)",
+      "/actions/main/in/menu": "Pause menu, back (Esc)",
+      "/actions/main/in/target": "Next target, next page (E)",
+      "/actions/main/in/nick": "Nearly Headless Nick (N)",
+      "/actions/main/in/shield": "Interact / Protego (right mouse button)",
+      "/actions/main/in/sprint": "Sprint (until you stop)",
+      "/actions/main/in/centre": "Centre the view",
+      "/actions/main/in/grab": "Potions: hold a bottle",
+      "/actions/main/in/previous": "Previous target, previous page (Q)"
+    }
+  ]
+}
