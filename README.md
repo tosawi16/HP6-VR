@@ -89,7 +89,7 @@ Names follow Meta Touch controllers.
 | Left grip | Previous target or page |
 | Left Y | Call Nearly Headless Nick |
 
-**Wingardium Leviosa:** look at an object about three metres away, hold the right trigger and swing your arm left and right. It floats for as long as you hold the trigger. Reach out or pull back to move it, or use the left stick. To throw it, swing your arm and let go of the trigger while it moves; it flies straight away from you. Let go with a still hand and it comes down.
+**Wingardium Leviosa:** look at an object about three metres away, hold the right trigger and swing your arm left and right. It floats for as long as you hold the trigger. Reach out or pull back to move it, or use the left stick. To throw it, swing your arm and let go of the trigger while it moves; it flies straight away from you. That works once it has floated for 2 seconds. Let go earlier, or with a still hand, and it comes down.
 
 **Potions:** point at a bottle and hold the right trigger or grip. The left stick sends it away or brings it nearer, your wrist pours. With nothing in your hand, hold the trigger and move your hand: circles stir, up and down fans the fire. Wave to clear smoke, no button needed. A skipped potion counts as brewed.
 

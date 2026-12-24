@@ -66,13 +66,13 @@ static void leadFloating(Hands& h,float seconds){
  const float s=sinf(angle+aside),c=cosf(angle+aside);leadTo[0]=x+away*(seat[0]*c-seat[2]*s);leadTo[1]=z+away*(seat[2]*c+seat[0]*s);
 }
 // It is thrown as in other VR games: a swing, and the trigger let go in it. For the game any way up with the button down throws, however slowly, so it gets that way
-// from here, and none from the hand. Whoever lets go right after lifting it only lets it down.
-static const float throwTime=.35f,swingSpeed=1;static float throwing; // seconds; metres a second; for how long the game still gets that way
+// from here, and none from the hand. The arm still swings from the spell when the thing goes up, so for the first seconds letting go only lets it down.
+static const float throwTime=.35f,throwAfter=2,swingSpeed=1;static float throwing; // seconds; seconds; metres a second; for how long the game still gets that way
 static void watchSwing(bool up,bool pull,const Pose& tip,float seconds){
  static float floats,fast,speed[3],was[3];static bool pulled;
  for(int i=0;i<3;i++){speed[i]+=((tip.m[i][3]-was[i])/max(.001f,seconds)-speed[i])*min(1.f,seconds/.03f);was[i]=tip.m[i][3];}
  fast=max(sqrtf(dot(speed,speed)),fast*(1-seconds/.15f));throwing=up?throwing-seconds:0;floats=up?floats+seconds:0; // a hand is past its fastest when it lets go
- if(pulled&&!pull&&floats>.5f&&fast>swingSpeed)throwing=throwTime;pulled=pull;
+ if(pulled&&!pull&&floats>throwAfter&&fast>swingSpeed)throwing=throwTime;pulled=pull;
 }
 // Has the hand drawn a circle, either way round? Counts by how much its way has turned, every 2 cm; a sharp turn back is another gesture, and so is a flat loop.
 static bool circled(float right,float up,bool start){

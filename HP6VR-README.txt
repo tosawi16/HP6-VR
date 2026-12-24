@@ -27,7 +27,7 @@ Potions:  point at a bottle and hold the right trigger or grip to take it, the l
           down fans the fire. Smoke: wave the hand to and fro, no button needed. Hold A to skip a potion: it counts as brewed.
 Leviosa:  look at a thing about 3 metres away, hold the right trigger and swing the arm left and right. It floats as long as you hold the
           trigger and goes where the wand points. Reach out to send it away, pull your hand back to bring it nearer; the left stick moves it, too.
-          Swing and let go of the trigger to throw it, let go with a still hand to set it down.
+          Swing and let go of the trigger to throw it, once it has floated for 2 seconds. Let go earlier or with a still hand to set it down.
 Duels:    click the right trigger to cast, hold it with a still hand and let go for a stronger spell. Expelliarmus: hold it and draw a
           circle in the air. Tap the left trigger for a shield. Squeeze the left or the right grip to leap to that side. Caught by a spell: hold the right trigger and swing the arm left and right.
 
