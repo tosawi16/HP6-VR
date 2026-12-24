@@ -47,9 +47,13 @@ static BYTE** talk=(BYTE**)0xCF6348;static void** talkTable=(void**)0x827168;
 // picture, it draws once per step, and only every eighth picture is shown: about nine times as fast. Everything happens as it would, on time for the level's script.
 static __int64* clockSeen=(__int64*)0xFCD320;static const __int64 logicStep=40<<16; // when the game last looked at the clock: ms, 16 bits after the point
 static bool rushing;
+// A scene's speech is one recording that plays at its own pace, and as long as it plays the game begins no talk: it gives up after 15 s and marks the talk as
+// done. After the Quidditch tryouts that talk is what brings Harry out from behind the portcullis. So the recording is stopped when its scene is skipped.
+static BYTE** sceneSound=(BYTE**)0xD51BBC;static void** soundTable=(void**)0x842818;static BYTE** scenePlayer=(BYTE**)0xFCADDC; // +2Ch: what plays, 0 nothing; function 9 stops it. +20h: 4 waits for its recording, 5 plays
 static DWORD cameraKind(){BYTE* m=*cameraManager;const DWORD* c=m?*(DWORD**)(m+0x610):nullptr;return c?*c:0;}
 static bool rush(){ // true: this picture need not be shown
  if(rushing&&cameraKind()!=sceneCamera&&cameraKind()!=railCamera)rushing=false;if(!rushing)return false;
+ if(BYTE* s=*sceneSound)if(*(void***)s==soundTable&&*(DWORD*)(s+0x2C)&&*(DWORD*)(*scenePlayer+0x20)==5)((void(__thiscall*)(void*))soundTable[9])(s);
  *clockSeen-=logicStep;return frameNo%8!=0;
 }
 static void skipScene(bool held){ // a button still down from before, when A may have started the talk, does not count

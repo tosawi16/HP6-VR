@@ -262,8 +262,8 @@ static void testEyes(){
  for(int eye=0;eye<2;eye++){eyePose[eye]=head;for(int i=0;i<3;i++)eyePose[eye].m[i][3]+=head.m[i][0]*(eye?.5f:-.5f)*input->eyeDistance;}
  if(headset)return;
  eyeTanX=input->tanX;eyeTanY=input->tanY;stereoOn=input->eyeDistance>0;
- if(!stereoOn||!input->hands.tracked)return; // made-up controllers without SteamVR: first person and potions as in the headset
- Hands h;memcpy(&h,&input->hands,sizeof(h));centre=straightAhead;useHands(h,head,onScreen(),pictureTime());
+ if(!stereoOn||!input->hands.tracked||(rushing&&frameNo%8))return; // made-up controllers without SteamVR: first person, potions and skipping as in the headset
+ Hands h;memcpy(&h,&input->hands,sizeof(h));centre=straightAhead;static const __int64 usual=*drawTime;*drawTime=rushing?logicStep:usual;const bool flat=onScreen();skipScene(h.held&Confirm);useHands(h,head,flat,pictureTime());
  for(int i=0;i<2;i++){handSeen[i]=i?h.leftTracked:h.tracked;handPose[i]=i?h.left:h.right;}
 }
 #include "trace.h"
@@ -317,13 +317,20 @@ static HRESULT WINAPI hookPresent(IDirect3DDevice9* dev,const RECT* src,const RE
  if(stereoOn&&input->sideBySide)showSideBySide(dev);
  testEyes();
  // One of the game's own menu commands, such as "PlayMinigame noticeboard GUI_POTIONS_CLUB".
- if(input->command[0]){char c[128];strcpy_s(c,input->command);input->command[0]=0;note("command %s",c);DWORD run=0x48AB90;__asm{push esi
+ // "event 116 1" sets a part of the story, numbers in hexadecimal: 0 off, 1 running, 2 failed, 3 done.
+ if(input->command[0]){char c[128];strcpy_s(c,input->command);input->command[0]=0;note("command %s",c);DWORD run=0x48AB90,set=0x4D3650,part,state;if(sscanf_s(c,"event %lx %lx",&part,&state)==2)__asm{push edi
+  mov edi,0D2E990h
+  mov eax,part
+  push state
+  push 0
+  call set
+  pop edi}else __asm{push esi
   lea esi,c
   call run
   pop esi}}
 #endif
  last=now;frameNo++;
- if(headset&&rush())return D3D_OK;
+ if(rush())return D3D_OK;
  // With a headset the window on the monitor is not updated: showing it takes turns with the monitor, which held the game at 82 fps.
  bool toWindow=!headset;
 #ifdef HP6VR_TEST
