@@ -60,7 +60,7 @@ Open **Options > VR Options** in the main menu or the pause menu:
 
 | Option | Values | Default |
 |---|---|---|
-| Turning | Snap 15, 30 or 45 degrees, smooth 60 or 100 degrees a second | Smooth 60 |
+| Turning | Snap 15, 30 or 45 degrees, smooth 60, 100 or 150 degrees a second | Smooth 60 |
 | Walk speed | 40 to 100% of the speed Harry runs at | 70% |
 | Motion vignette | Off, low, medium, high | Medium |
 | Height | 120 to 200 cm | 170 cm, eyes level with Harry's |

@@ -263,7 +263,7 @@ static void testEyes(){
  if(headset)return;
  eyeTanX=input->tanX;eyeTanY=input->tanY;stereoOn=input->eyeDistance>0;
  if(!stereoOn||!input->hands.tracked)return; // made-up controllers without SteamVR: first person and potions as in the headset
- Hands h;memcpy(&h,&input->hands,sizeof(h));centre=straightAhead;useHands(h,head,onScreen(),1/80.f);
+ Hands h;memcpy(&h,&input->hands,sizeof(h));centre=straightAhead;useHands(h,head,onScreen(),pictureTime());
  for(int i=0;i<2;i++){handSeen[i]=i?h.leftTracked:h.tracked;handPose[i]=i?h.left:h.right;}
 }
 #include "trace.h"

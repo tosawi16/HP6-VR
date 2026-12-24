@@ -31,7 +31,8 @@ static BYTE** cameraManager=(BYTE**)0xFCADD4;    // +610h: the camera in use
 // shortcut: a loading screen with something in perspective would count as the world; none was seen.
 static const DWORD cutsceneCamera=0xCF7CE0,menuCamera=0x838DEC; // an object of its own, and the table every menu camera starts with
 // Camera kinds. The last four are HybridSplineCamera, HybridStaticCamera, HybridQuidditchCamera and HybridPotionsCameraCoordinator in the game.
-static const DWORD sceneCamera=0x82726C,railCamera=0x835C6C,staticCamera=0x838EBC,broomCamera=0x835B88,potionCamera=0x832FCC; // scene played in the level (before the first flight); shot on a rail; before and after a duel; flight; cauldron
+static const DWORD sceneCamera=0x82726C,railCamera=0x835C6C,staticCamera=0x838EBC,broomCamera=0x835B88,potionCamera=0x832FCC; // scene played in the level (before the first flight); shot on a rail; before and after a duel, and the Reparo lesson; flight; cauldron
+static const DWORD* duelPhase=(DWORD*)0xD610D4; // 0: no duel. 1 and 2 before a round, 3 fighting, 4 and 5 one side is down, 0Bh over
 static bool broom;
 // A video in the middle of play leaves the walking camera in use. Most videos cannot be skipped; with this byte set the confirm button ends any of them.
 static const DWORD* video=(DWORD*)0xFCAED4;static BYTE* videoSkips=(BYTE*)0x86E40C;static bool canSkip,talking,acting; // video: its player, null when none runs
@@ -70,10 +71,10 @@ static void closeGame(IDirect3DDevice9* dev,const char* why){
 }
 static bool onScreen(){
  BYTE* m=*cameraManager;const DWORD* c=m?*(DWORD**)(m+0x610):nullptr;chapterFilm=!*video&&*decoder&&*(DWORD*)(*decoder+4);const bool film=*video||chapterFilm;if(film)*videoSkips=1;talking=!film&&(DWORD)c==cutsceneCamera;acting=!film&&scenes&&c&&(*c==sceneCamera||*c==railCamera);canSkip=*video||(chapterFilm&&*chapterLoaded)||talking||acting;
- bool flat=film||canSkip||!scenes||!c||*c==menuCamera||*c==sceneCamera||*c==railCamera||*c==staticCamera;
+ bool flat=film||canSkip||!scenes||!c||*c==menuCamera||*c==sceneCamera||*c==railCamera||(*c==staticCamera&&*duelPhase);fixedCamera=!flat&&*c==staticCamera; // Harry casts in front of it in the lesson
  broom=!flat&&*c==broomCamera;potions=!flat&&*c==potionCamera;firstPerson=!flat&&!broom&&!potions; // the player wants everything but these two through Harry's eyes
  if(firstPerson)newView-=newView>0;else if(!scenes||!c||*c!=menuCamera)newView=settling;
- static DWORD last=3;DWORD kind=film?1:!scenes?2:!c?0:(DWORD)c==cutsceneCamera?cutsceneCamera:*c;scenes=0;if(kind!=last){last=kind;note("frame %u: camera %lX, %s",frameNo,kind,flat?"2D screen":"stereo");}
+ static DWORD last=9;const DWORD kind=film?1:!scenes?2:!c?0:(DWORD)c==cutsceneCamera?cutsceneCamera:*c;scenes=0;if(kind+flat!=last){last=kind+flat;note("frame %u: camera %lX, %s",frameNo,kind,flat?"2D screen":"stereo");}
 #ifdef HP6VR_TEST
  if(input->vrStereo)return input->vrStereo==2; // 1: always stereo, 2: always the screen
 #endif
@@ -240,7 +241,7 @@ static void showInHeadset(IDirect3DDevice9* dev){
 #ifdef HP6VR_TEST
   if(input->hands.tracked)memcpy(&h,&input->hands,sizeof(h)); // a made-up controller
 #endif
-  skipScene(h.held&Confirm);useHands(h,headSeen(),flat,1/headsetHz);showVignette(flat?0:vignetteNow);showDot();
+  skipScene(h.held&Confirm);useHands(h,headSeen(),flat,pictureTime());showVignette(flat?0:vignetteNow);showDot();
   lift=(optHeight-gameHeight)/100.f+(optSitting?0:max(-.8f,min(.8f,centre.m[1][3]-eyeHeight))); // standing: the floor of the room is the floor of the game
   for(int i=0;i<2;i++){handSeen[i]=i?h.leftTracked:h.tracked;handPose[i]=times(inverse(centre),i?h.left:h.right);}
  }

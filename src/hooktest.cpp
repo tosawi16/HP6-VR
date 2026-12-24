@@ -89,7 +89,7 @@ static void testOptions(BYTE* code){
  headset=(vr::IVRSystem*)1;assert(!wcscmp(text(label),L"VR Options")&&text(subtitles)==(void*)subtitles);run(5,"ScreenOther");assert(opened==2);
  run(5,"AFrontEnd.ScreenControllerConfig");assert(opened==2&&optionPage&&!wcscmp(text(subtitles),L"Turning")&&!strcmp(keys[0][0],"VR0_ON")&&!strcmp(keys[3][0],"VR3_OFF"));
  auto value=[&](int row){return text(keyHash(lists[row][nodes[row].shown*4]));};assert(!wcscmp(value(0),L"Smooth 60")&&!wcscmp(value(1),L"70%")&&!wcscmp(value(2),L"Medium")&&!wcscmp(value(3),L"170 cm"));
- run(0,"");assert(optTurn==4);run(0,"");assert(optTurn==0&&!wcscmp(value(0),L"Snap 15"));{static int wide=800;pointerWide=&wide;input->pointing=1;input->x=520;run(0,"");assert(optTurn==4);input->x=570;run(0,"");input->pointing=0;}run(3,"");assert(optTurn==0&&optHeight==175&&!wcscmp(value(3),L"175 cm"));run(4,"");assert(!prepared);
+ run(0,"");assert(optTurn==4&&fabsf(turnBy(1,.01f,true)-degree)<1e-5f);run(0,"");assert(optTurn==5&&!wcscmp(value(0),L"Smooth 150")&&fabsf(turnBy(1,.01f,true)-1.5f*degree)<1e-5f);run(0,"");assert(optTurn==0&&!wcscmp(value(0),L"Snap 15"));{static int wide=800;pointerWide=&wide;input->pointing=1;input->x=520;run(0,"");assert(optTurn==5);input->x=570;run(0,"");input->pointing=0;}run(3,"");assert(optTurn==0&&optHeight==175&&!wcscmp(value(3),L"175 cm"));run(4,"");assert(!prepared);
  run(5,"A.ScreenControllerConfig");assert(!optSitting&&!wcscmp(text(label),L"Play mode: Standing"));settings[3].now=0;readSettings();assert(optTurn==0&&optHeight==175&&!optSitting); // kept in the file
  WritePrivateProfileStringW(L"HP6VR",L"HeightCm",L"9999",iniPath());readSettings();assert(optHeight==200);
  assert(turnBy(1,.01f,false)==0&&turnBy(1,.01f,true)==0&&turnBy(0,.01f,true)==0&&fabsf(turnBy(1,.01f,true)-15*degree)<1e-5f&&turnBy(1,.01f,true)==0&&fabsf((turnBy(.1f,.01f,true),turnBy(-1,.01f,true))+15*degree)<1e-5f); // one step per push
@@ -162,7 +162,7 @@ static void testPotions(float dt){
  {float& gone=at(g,0xA3C);gone=0;int turns=0;float was=0;for(int i=0;i<50;i++){h.right=level;h.right.m[1][3]=-.3f+.08f*sinf(i*stepTime*12.566f);useHands(h,straightAhead,false,stepTime);frameNo++;brewStep(g);if(a[5]*was<0)turns++;if(a[5])was=a[5];assert(!a[4]);}
  assert(turns>=7&&turns<=9&&fabsf(gone-turns*.25f)<.3f);h.right=level;for(int i=0;i<3;i++)step(2);const float then=gone;step(2);assert(gone==then&&!a[5]);}
  // The left stick sends the bottle away from the player and back, never behind the hand; what is taken next starts where it is pointed at.
- at(g,0xA38)=10;{float p[3],q[3];step(2);brewSpot(p);h.ly=1;for(int i=0;i<50;i++)step(1);h.ly=0;step(2);brewSpot(q);assert(near1(q[0],p[0])&&near1(q[1],p[1])&&near1(p[2]-q[2],1.6f*50*dt)&&a[4]&&!input->keys[DIK_W]);
+ at(g,0xA38)=10;{float p[3],q[3];step(2);brewSpot(p);h.ly=1;for(int i=0;i<50;i++)step(1);h.ly=0;step(2);brewSpot(q);assert(near1(q[0],p[0])&&near1(q[1],p[1])&&near1(p[2]-q[2],1.85f*50*dt)&&a[4]&&!input->keys[DIK_W]);
  h.ly=-1;for(int i=0;i<400;i++)step(1);h.ly=0;brewSpot(q);assert(near1(from[2]-q[2],.15f));g[0xA24]=0;step(2);g[0xA24]=1;step(2);brewSpot(q);assert(near1(q[2],p[2]));}
  // A held for a second goes to the step behind the last one, "done", with the smoke gone; held on it does not skip the next potion. Practice and a recipe without that step run out of time.
  {auto &now=*(DWORD*)(g+0x604),&next=*(DWORD*)(g+0x608),&many=*(DWORD*)(g+0x614),&end=*(DWORD*)(g+0x618+2*0x14);const DWORD was[4]={now,next,many,end};many=2;end=7;at(g,0xA38)=at(g,0xA3C)=0;at(g,0xA4C)=0;
@@ -351,12 +351,16 @@ BYTE* call=code+128;call[0]=0xE8;*(DWORD*)(call+1)=(DWORD)fakeQueue-(DWORD)call-
  {static BYTE him[0x3AA8],model[8],drawn[0x2C],state[0xBC];static BYTE* who=him;harry=&who;*(BYTE**)(him+0x100)=model;*(BYTE**)(model+4)=drawn;*(BYTE**)(drawn+0x28)=state; // the smooth place wins
  float* mid=(float*)(state+0xB0);mid[0]=6.1f;mid[1]=feet[1]+bodyMiddle;mid[2]=5;auto again=[&]{firstPerson=false;viewFrame(b,look2,at,r,f,sh);firstPerson=true;viewFrame(b,look2,at,r,f,sh);};
  turnSeat(-1.5707963f);
+ pictureTime();Sleep(30);{const float s=pictureTime();assert(s>.025f&&s<=.1f);}
  // The body bobs, the eyes do not. A stair of 7 cm is taken in small steps, never too far, and a jump to another place at once.
  {again();const float was=nowEyes[1];mid[1]+=.03f;frameNo++;again();assert(near0(nowEyes[1],was));mid[1]-=.03f;frameNo--;
   float now=0,speed=0,most=0;for(int i=0;i<40;i++){const float then=now;follow(now,speed,.07f,dt);most=max(most,now-then);assert(now>=then&&now<.0701f);}assert(most<.007f&&now>.069f);follow(now,speed,3,dt);assert(now==3&&!speed);}
  // after a talk the way the game's camera looks, after a pause as before
  {static BYTE manager[0x614],*m=manager;static DWORD kind;*(DWORD**)(manager+0x610)=&kind;static DWORD player;static BYTE skips,chapter,loaded,codec[8],*codecNow=codec;video=&player;videoSkips=&skips;decoder=&codecNow;chapterSkips=&chapter;chapterLoaded=&loaded;BYTE** was=cameraManager;cameraManager=&m;auto show=[&](DWORD k){kind=k;scenes=1;onScreen();};
  show(menuCamera);again();assert(near0(f[2],-1));show(railCamera);show(menuCamera);again();assert(near0(f[0],1));for(int i=0;i<settling;i++)show(0x82B63C);assert(!newView);turnSeat(-1.5707963f);
+  // The fixed camera of a duel is a film, that of the Reparo lesson is play: the player looks where Harry does, not where it does.
+  static DWORD phase=1;duelPhase=&phase;kind=staticCamera;scenes=1;assert(onScreen()&&!firstPerson&&newView);phase=0;scenes=1;assert(!onScreen()&&firstPerson&&fixedCamera);
+  *(float*)(him+facingOffset)=-1;viewFrame(b,look2,at,r,f,sh);assert(near0(seat[0],-1)&&near0(seat[2],0));*(float*)(him+facingOffset)=0;show(0x82B63C);assert(!fixedCamera);again();for(int i=0;i<settling;i++)show(0x82B63C);assert(!newView);turnSeat(-1.5707963f);
   // A video in the middle of play goes on the screen and can be skipped, walking on cannot.
   show(0x82B63C);assert(!canSkip&&!skips);player=1;kind=0x82B63C;scenes=1;assert(onScreen()&&canSkip&&skips);player=0;for(int i=0;i<settling;i++)show(0x82B63C);assert(!canSkip&&!newView);
   codec[4]=1;kind=0x82B63C;scenes=1;assert(onScreen()&&!canSkip);loaded=1;show(0x82B63C);assert(canSkip&&chapterFilm);skipScene(false);assert(!chapter);skipScene(true);assert(chapter);codec[4]=0;for(int i=0;i<settling;i++)show(0x82B63C);assert(!canSkip&&!newView);skipScene(true);assert(!chapter);skipScene(false);cameraManager=was;scenes=0;
@@ -379,6 +383,11 @@ BYTE* call=code+128;call[0]=0xE8;*(DWORD*)(call+1)=(DWORD)fakeQueue-(DWORD)call-
  t.ly=1;for(int i=0;i<180;i++)useHands(t,straightAhead,false,dt);assert(at(.1f,7,leadTo)&&!input->keys[DIK_W]&&!input->keys[DIK_S]&&!input->keys[DIK_A]&&!input->keys[DIK_D]);t.ly=0;
  input->dy=0;for(int i=0;i<30;i++){r.m[1][3]+=.5f*dt;useHands(t,straightAhead,false,dt);}const LONG slow=input->dy;for(int i=0;i<20;i++){r.m[1][3]+=1.5f*dt;useHands(t,straightAhead,false,dt);}assert(abs(slow)<200&&input->dy-slow<-300);
  *(int*)(him+0x20E4)=0;useHands(t,straightAhead,false,dt);assert(!leading);useHands(Hands(),straightAhead,false,dt);input->dx=input->dy=0;turnedBody=nullptr;*(BYTE**)(him+0x2174)=nullptr;}
+ // Reparo: with the first circle of the hand, slow and the other way round here, the game gets steady ones clockwise and the button stays down; they end when the hand rests or lets go.
+ {fixedCamera=true;Hands t={};t.tracked=1;t.right=straightAhead;float x=0,y=0,turned=0,last=9;int down=0,late=0;input->dx=input->dy=0;auto draw=[&](float seconds,bool moves){static float at;for(int i=0;i<(int)(seconds/dt);i++){if(moves)at-=dt*4.5f;t.right.m[0][3]=.1f*cosf(at);t.right.m[1][3]=.1f*sinf(-at);
+  useHands(t,straightAhead,false,dt);down+=input->buttons&1;const float dx=input->dx-x,dy=input->dy-y;x+=dx;y+=dy;late=dx||dy?0:late+1;if(hypotf(dx,dy)<12)continue;const float way=atan2f(dy,dx);if(last<9)turned+=atan2f(sinf(way-last),cosf(way-last));last=way;}};
+  t.trigger=1;draw(1.5f,true);turned=0;draw(4,true);assert(turned>25&&turned<36&&down==(int)(1.5f/dt)+(int)(4/dt));draw(1.5f,false);assert(late>30);draw(1.5f,true);draw(.1f,true);t.trigger=0;draw(.1f,false);assert(late>5&&!(input->buttons&1));fixedCamera=false; // and nothing tries to lead that camera
+  useHands(Hands(),straightAhead,false,dt);input->dx=input->dy=0;turnedBody=nullptr;}
  // In a duel the game keeps him turned to his opponent and at its own pace, and each grip makes him leap to its side.
  {Hands d={};d.tracked=1;d.right=straightAhead;d.held=Sprint|Grab;float was[3];memcpy(was,nowAhead,12);memcpy(nowAhead,seat,12);*(DWORD*)(him+0x1630)=0x480000;d.lx=1;useHands(d,straightAhead,false,dt);const bool e=input->keys[DIK_E]&&!input->keys[DIK_Q];d.held=Sprint|Previous;useHands(d,straightAhead,false,dt);
  assert(!turnedBody&&walkPart==1&&e&&input->keys[DIK_Q]&&!input->keys[DIK_E]&&!input->keys[DIK_LSHIFT]);

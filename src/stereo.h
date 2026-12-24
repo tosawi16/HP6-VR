@@ -59,30 +59,14 @@ static void follow(float& now,float& speed,float to,float seconds){
  const float stiff=15,e=expf(-stiff*seconds),off=now-to,push=(speed+stiff*off)*seconds;
  if(fabsf(off)>.5f){now=to;speed=0;}else{now=to+(off+push)*e;speed=(speed-stiff*push)*e;} // further is a jump to another place
 }
+static float since(LONGLONG& last){LARGE_INTEGER t,f;QueryPerformanceCounter(&t);QueryPerformanceFrequency(&f);const float s=(float)(t.QuadPart-last)/f.QuadPart;last=t.QuadPart;return s;} // seconds
+static float pictureTime(){static LONGLONG last;const float s=since(last);return s<.1f?s:.1f;} // since the last picture: the game often draws fewer than the headset shows. Once per picture.
 static float groundHeight(){
- static float now,speed;static unsigned at;static LARGE_INTEGER last;
- if(at!=frameNo||fabsf(now-harryFeet[1])>.5f){LARGE_INTEGER t,f;QueryPerformanceCounter(&t);QueryPerformanceFrequency(&f);follow(now,speed,harryFeet[1],(float)(t.QuadPart-last.QuadPart)/f.QuadPart);last=t;at=frameNo;}
+ static float now,speed;static unsigned at;static LONGLONG last;
+ if(at!=frameNo||fabsf(now-harryFeet[1])>.5f){follow(now,speed,harryFeet[1],since(last));at=frameNo;}
  return now;
 }
-// From the game camera's right and forward axes and its place: the level axes the player sees along, and how far the view is from the camera, along them.
-// After a talk or a loading screen the player looks where the game's camera does: a lesson points it at its subject and keeps it there.
-// That camera still has its old direction in the first pictures and cuts to the new one a step (40 ms) later.
-static const int settling=20;static int newView=settling; // pictures for which the view goes with that camera; a pause starts none (onScreen)
-// Potions: the player keeps his place at the table, while the game's camera moves along with a bottle (potions.h; tableAhead is zero until it is known).
-static bool potions;static float tableEye[3],tableAhead[3];
-static void viewFrame(const float right[3],const float look[3],const float place[3],float r[3],float f[3],float shift[3]){
- levelAxes(right,r,f);memcpy(nowAhead,f,12);memcpy(nowLook,look,12);shift[0]=shift[1]=shift[2]=0;
- bool table=potions&&(tableAhead[0]||tableAhead[2]);if(!firstPerson&&!table)return;
- float s[3],eye[3];if(table)memcpy(eye,tableEye,12);else{harryPlace(eye);eye[1]=groundHeight()+eyeHeight+lift;}
- memcpy(nowEyes,eye,12);if(table)memcpy(seat,tableAhead,12);else if(newView)memcpy(seat,f,12);
- memcpy(f,seat,12);r[0]=-f[2];r[1]=0;r[2]=f[0];
- for(int i=0;i<3;i++)s[i]=eye[i]-place[i];
- shift[0]=dot(s,r);shift[1]=s[1];shift[2]=dot(s,f);
-}
-// Harry walks the way his body faces, and the game turns it bit by bit: right for a camera behind him, an arc through his own eyes.
-// So he is turned at once, with the function the game itself uses to set a body's angles (eax: angles, on the stack: the body).
 static const DWORD bodyOffset=0x2210,facingOffset=0x30;
-static void* setAngles=(void*)0x563230;
 static BYTE** kinds=(BYTE**)0xD254C0; // of things, by the number at +50h: +10h a list of what they are made of and where, +1Ch the body's place in it
 static BYTE* liveHarry(){ // or null: nobody there, or his body is somewhere else than Harry's, and using it there would crash the game
  __try{
@@ -90,6 +74,25 @@ static BYTE* liveHarry(){ // or null: nobody there, or his body is somewhere els
   return n<0x800&&(kind=kinds[n])&&kind[0x1C]!=0xFF&&(*(DWORD**)(kind+0x10))[kind[0x1C]*2]==bodyOffset?h:nullptr;
  }__except(EXCEPTION_EXECUTE_HANDLER){return nullptr;}
 }
+// From the game camera's right and forward axes and its place: the level axes the player sees along, and how far the view is from the camera, along them.
+// After a talk or a loading screen the player looks where the game's camera does: a lesson points it at its subject and keeps it there.
+// That camera still has its old direction in the first pictures and cuts to the new one a step (40 ms) later.
+static const int settling=20;static int newView=settling; // pictures for which the view goes with that camera; a pause starts none (onScreen)
+static bool fixedCamera;           // it stands beside him and does not follow (the Reparo lesson): the player looks where Harry does then
+// Potions: the player keeps his place at the table, while the game's camera moves along with a bottle (potions.h; tableAhead is zero until it is known).
+static bool potions;static float tableEye[3],tableAhead[3];
+static void viewFrame(const float right[3],const float look[3],const float place[3],float r[3],float f[3],float shift[3]){
+ levelAxes(right,r,f);memcpy(nowAhead,f,12);memcpy(nowLook,look,12);shift[0]=shift[1]=shift[2]=0;
+ bool table=potions&&(tableAhead[0]||tableAhead[2]);if(!firstPerson&&!table)return;
+ float s[3],eye[3];if(table)memcpy(eye,tableEye,12);else{harryPlace(eye);eye[1]=groundHeight()+eyeHeight+lift;}
+ memcpy(nowEyes,eye,12);if(table)memcpy(seat,tableAhead,12);else if(newView){memcpy(seat,f,12);if(BYTE* h=fixedCamera?liveHarry():nullptr)seat[0]=*(float*)(h+facingOffset),seat[2]=*(float*)(h+facingOffset+8);}
+ memcpy(f,seat,12);r[0]=-f[2];r[1]=0;r[2]=f[0];
+ for(int i=0;i<3;i++)s[i]=eye[i]-place[i];
+ shift[0]=dot(s,r);shift[1]=s[1];shift[2]=dot(s,f);
+}
+// Harry walks the way his body faces, and the game turns it bit by bit: right for a camera behind him, an arc through his own eyes.
+// So he is turned at once, with the function the game itself uses to set a body's angles (eax: angles, on the stack: the body).
+static void* setAngles=(void*)0x563230;
 // In a duel he faces his opponent and walks sideways. The game asks for the same two flags before he may dodge.
 static bool inDuel(){BYTE* h=liveHarry();return h&&(*(DWORD*)(h+0x1630)&0x480000)==0x480000;}
 // Something floats at his wand (Wingardium Leviosa): the spell he casts is 2, its stage 3. The stick moves it then and he stands still.

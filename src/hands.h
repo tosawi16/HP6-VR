@@ -36,7 +36,7 @@ static const float degree=3.14159265f/180;
 // The stick that turns, as in HP2VR: in steps, which need the stick back in the middle, or smoothly. Returns how far to the right, in radians.
 static float turnBy(float stick,float seconds,bool play){
  static bool turned;float q=fabsf(stick);if(!play){turned=true;return 0;}if(q<.3f)turned=false;
- if(optTurn>2)return q>.2f?copysignf((q-.2f)/.8f*(optTurn==3?60:100)*degree*seconds,stick):0;
+ if(optTurn>2)return q>.2f?copysignf((q-.2f)/.8f*(optTurn==3?60:optTurn==4?100:150)*degree*seconds,stick):0;
  if(q<.7f||turned)return 0;turned=true;return copysignf(15*(optTurn+1)*degree,stick);
 }
 static const float wandLength=.15f;      // the point that draws the gesture is in front of the hand, so the wrist counts as well
@@ -77,14 +77,16 @@ static bool circled(float right,float up,bool start){
 // is let go. The player holds the trigger for all of them, so the hand decides: the button goes down once it rests for .3 s, and not at all once it has
 // drawn 40 cm. A trigger let go before that is a click. Gives back whether the button is down.
 // The game takes a circle only when it is drawn in 1.25 s, too fast for an arm. So it gets one of its own when the hand has drawn one, after the Stupefy that was charged meanwhile.
-static const float circleTime=.8f;static float circleAt=9; // for how long the game has been getting one
-static bool duelButton(bool pull,const Pose& tip,const Pose& l,float seconds){
+// Outside duels the button stays with the trigger. Reparo wants circles on end, none slower than a second: the game gets them from the hand's first circle until it rests or lets go.
+static const float circleTime=.8f;static float circleAt=circleTime,circleEnd=circleTime; // for how long the game has been getting them, and until when
+static bool duelButton(bool pull,bool duel,const Pose& tip,const Pose& l,float seconds){
  static float way,rests,held,click,was[3];static bool pulled,charging;float d[3];for(int i=0;i<3;i++){d[i]=tip.m[i][3]-was[i];was[i]=tip.m[i][3];}
  click-=seconds;
- if(!pull){if(pulled&&!charging&&(way<.4f||held<.3f))click=.1f;pulled=charging=false;return click>0;}
+ if(!pull){if(!duel)circleAt=circleEnd;if(pulled&&!charging&&(way<.4f||held<.3f))click=.1f;pulled=charging=false;return click>0;}
  if(!pulled){way=rests=held=0;pulled=true;circled(0,0,true);return click>0;}
  const float step=sqrtf(dot(d,d));way+=step;held+=seconds;rests=step<.12f*seconds?rests+seconds:0;charging|=way<.4f&&rests>=.3f;
- if(circled(d[0]*l.m[0][0]+d[2]*l.m[2][0],d[1],false)&&circleAt>circleTime){circleAt=charging?-1.f:0;charging=false;way=1;}
+ if(circled(d[0]*l.m[0][0]+d[2]*l.m[2][0],d[1],false)&&circleAt>=circleEnd){circleAt=charging&&duel?-1.f:0;circleEnd=circleTime;charging=false;way=1;}
+ if(!duel&&rests<.3f&&circleAt<circleEnd&&circleEnd-circleAt<.2f)circleEnd+=circleTime;
  return charging||click>0;
 }
 static void useHands(Hands h,const Pose& head,bool flat,float seconds){
@@ -122,10 +124,10 @@ static void useHands(Hands h,const Pose& head,bool flat,float seconds){
  // Dark edges while walking or turning (vr.h shows them), at once with a turn in steps.
  float dark=optVignette/3.f*(turn?1:walk?walkPart:0);vignetteNow+=(dark-vignetteNow)*min(1.f,seconds*(dark>vignetteNow?10:4));if(turn&&optTurn<3)vignetteNow=dark;
  const Pose l=levelled(times(centre,head));Pose tip=h.right;for(int i=0;i<3;i++)tip.m[i][3]-=tip.m[i][2]*wandLength;
- bool press=held&Trigger&&!brew;const bool gestures=duel&&!heldBySpell(),chosen=duelButton(gestures&&press,tip,l,seconds);if(gestures)press=chosen;
- if(circleAt<circleTime){
-  auto at=[](float t,int i){const float a=6.2832f*max(0.f,min(1.f,t/circleTime));return (LONG)(180*(i?1-cosf(a):sinf(a)));};
-  if(gestures)for(int i=0;i<2;i++)InterlockedExchangeAdd(i?&input->dy:&input->dx,at(circleAt+seconds,i)-at(circleAt,i));
+ bool press=held&Trigger&&!brew;const bool gestures=duel&&!heldBySpell(),chosen=duelButton(press&&(duel?gestures:me&&!leading),duel,tip,l,seconds);if(gestures)press=chosen;
+ if(circleAt<circleEnd){
+  auto at=[](float t,int i){const float a=6.2832f/circleTime*max(0.f,min(circleEnd,t));return (LONG)(180*(i?1-cosf(a):sinf(a)));};
+  if(gestures||!duel)for(int i=0;i<2;i++)InterlockedExchangeAdd(i?&input->dy:&input->dx,at(circleAt+seconds,i)-at(circleAt,i));
   circleAt+=seconds;gx=gy=0;
  }
  // In the game a floating thing stays up until the right button: here letting go of the trigger lets it down.
@@ -144,13 +146,13 @@ static void useHands(Hands h,const Pose& head,bool flat,float seconds){
  if(cast){
   if(!drawing){before=tip;gx=gy=0;}
   float d[3];for(int i=0;i<3;i++)d[i]=tip.m[i][3]-before.m[i][3];before=tip;
-  if(duel&&circleAt<circleTime)d[0]=d[1]=d[2]=0;
+  if(circleAt<circleEnd)d[0]=d[1]=d[2]=0;
   if(leading){d[0]=d[2]=0;if(d[1]<.8f*seconds)d[1]=0;} // up throws what floats, for the game however slowly: here only in a hurry, or it would fly off while it is led
   const float counts=countsPerMetre*(duel?1.5f:1);
   if(LONG n=saveUp(gx,(d[0]*l.m[0][0]+d[2]*l.m[2][0])*counts,1))InterlockedExchangeAdd(&input->dx,n);
   if(LONG n=saveUp(gy,-d[1]*counts,1))InterlockedExchangeAdd(&input->dy,n);
  }else if(fly){steerBroom(h.right,seconds,!wasBroom);wasBroom=true;}
- if(me&&!fly&&!duel&&(!cast||leading)){ // in a duel that camera is fixed on the opponent
+ if(me&&!fly&&!duel&&!fixedCamera&&(!cast||leading)){ // in a duel that camera is fixed on the opponent
   const float near4=.07f; // 4 degrees: the smallest step the mouse can make
   if(LONG n=saveUp(rx,fabsf(lead)>near4&&!newView?lead*8:0,12))InterlockedExchangeAdd(&input->dx,n);
   if(LONG n=saveUp(ry,fabsf(rise)>near4&&!leading?-rise*8:0,12))InterlockedExchangeAdd(&input->dy,n);

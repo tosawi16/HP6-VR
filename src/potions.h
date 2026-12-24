@@ -112,7 +112,7 @@ static void brewHand(const Pose& right,bool grab,float stick,float seconds){
  static Pose before;Pose h=times(inverse(centre),right),tip=h;for(int i=0;i<3;i++)tip.m[i][3]-=h.m[i][2]*.3f;
  auto world=[&](float x,float y,float z,float* o){o[0]=-tableAhead[2]*x-tableAhead[0]*z;o[1]=y;o[2]=tableAhead[0]*x-tableAhead[2]*z;};
  world(h.m[0][3],h.m[1][3],h.m[2][3],brewFrom);for(int i=0;i<3;i++)brewFrom[i]+=tableEye[i];brewFrom[3]=1;
- world(-h.m[0][2],-h.m[1][2],-h.m[2][2],brewAlong);brewRoll=atan2f(-h.m[1][0],h.m[1][1]);brewGrab=grab;if(brewHolds&&fabsf(stick)>.2f)brewAway=max(-1.2f,min(1.2f,brewAway+1.6f*stick*seconds));
+ world(-h.m[0][2],-h.m[1][2],-h.m[2][2],brewAlong);brewRoll=atan2f(-h.m[1][0],h.m[1][1]);brewGrab=grab;if(brewHolds&&fabsf(stick)>.2f)brewAway=max(-1.2f,min(1.2f,brewAway+1.85f*stick*seconds));
  if(brewing){for(int i=0;i<3;i++)brewMoved[i]+=(tip.m[i][3]-before.m[i][3])*(i==2?-1:1);brewTime+=seconds;}
  before=tip;brewing=true;
 }

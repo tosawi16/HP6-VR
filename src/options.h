@@ -1,7 +1,7 @@
 // VR Options: the settings of HP2VR, kept in HP6VR.ini, a page for them inside the game's own Options, and from there a picture of the controls.
 static const int gameHeight=170; // cm: somebody whose eyes are as high as Harry's
 static struct Setting{const wchar_t* key;int least,most,step,normal,now;}settings[]={ // the keys are HP2VR's
- {L"Turn",0,4,1,3,3},                               // snap 15, 30, 45 degrees; smooth 60, 100 a second
+ {L"Turn",0,5,1,3,3},                               // snap 15, 30, 45 degrees; smooth 60, 100, 150 a second
  {L"Walk",0,4,1,2,2},                               // 40, 55, 70, 85, 100% of the speed Harry runs at
  {L"Vignette",0,3,1,2,2},{L"HeightCm",120,200,5,gameHeight,gameHeight},{L"Sitting",0,1,1,1,1}};
 static const int &optTurn=settings[0].now,&optWalk=settings[1].now,&optVignette=settings[2].now,&optHeight=settings[3].now,&optSitting=settings[4].now;
@@ -77,7 +77,7 @@ static BYTE* stateOf(const char* name){
 }
 static char* stateKey(BYTE* state,int i){return *(char**)(*(BYTE**)(state+0x1C)+16*i);}
 static void showValue(int row){ // The other key gets the new text and is shown: the game fades from one to the other. Its font has no degree sign.
- static const wchar_t *turns[]={L"Snap 15",L"Snap 30",L"Snap 45",L"Smooth 60",L"Smooth 100"},*shades[]={L"Off",L"Low",L"Medium",L"High"};
+ static const wchar_t *turns[]={L"Snap 15",L"Snap 30",L"Snap 45",L"Smooth 60",L"Smooth 100",L"Smooth 150"},*shades[]={L"Off",L"Low",L"Medium",L"High"};
  BYTE* s=stateOf(rows[row].state);if(!s)return;
  DWORD& shown=*(DWORD*)(s+0x2C);shown=shown?0:1;wchar_t* t=valueTexts[row][!strcmp(stateKey(s,shown)+3,"_OFF")];int v=settings[row].now;
  if(row==0)wcscpy_s(t,16,turns[v]);else if(row==1)swprintf_s(t,16,L"%d%%",40+15*v);else if(row==2)wcscpy_s(t,16,shades[v]);else swprintf_s(t,16,L"%d cm",v);
