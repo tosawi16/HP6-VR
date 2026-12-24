@@ -4,6 +4,10 @@ Play *Harry Potter and the Half-Blood Prince* (2009, PC) in first person with St
 
 **[Download the latest release](https://github.com/tosawi16/HP6-VR/releases/latest)** · [Installation](#installation) · [Controls](#controls) · [Credits](#credits)
 
+[![Watch the HP6VR gameplay video](https://img.youtube.com/vi/ABaqSkJXLPE/maxresdefault.jpg)](https://www.youtube.com/watch?v=ABaqSkJXLPE)
+
+[Watch the gameplay video on YouTube](https://www.youtube.com/watch?v=ABaqSkJXLPE)
+
 ![Lifting a cauldron with Wingardium Leviosa, and heating a potion](hp6vr_pictures.jpg)
 
 ## Features
