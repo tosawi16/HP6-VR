@@ -42,6 +42,7 @@ static __declspec(naked) void seeAngles(){__asm{
 // VR Options: a made-up ring of option states, as the game keeps them, and stand-ins for the commands of its menu.
 struct Node{Node *next,*prev;void* table;const char* name;DWORD gap[3];char **keys,**end;DWORD gap2[2],shown;};
 static int opened,closed,prepared;
+static const float* cameraMoved;static void __stdcall fakeMoveCamera(const float* m){cameraMoved=m;}
 static float* moved;static void __stdcall oneStep(void*){moved[0]+=2;moved[1]+=1;moved[2]-=4;}
 static int stepsHeard;static char stepHeard[16];static void __stdcall hearStep(const char*,const char* how){stepsHeard++;strcpy_s(stepHeard,how);}
 static BYTE* passThing(BYTE* thing){BYTE *code=ownerCode,*back;__asm{ // as the game goes on to the next thing in sight
@@ -100,7 +101,7 @@ static void testOptions(BYTE* code){
  run(7,"");assert(quitAsked);run(5,"Herb1ScreenNoticeboardMissions");assert(!quitAsked&&opened==4); // Quit Club goes to the notice board
  run(5,"A.ScreenControllerConfig");run(6,"");assert(!optionPage&&!closed);run(6,"");assert(closed==1);headset=nullptr;DeleteFileW(iniPath());readSettings();
  // Walking speed: the physics moves him 2 to the right, 1 up and 4 ahead; at half the speed half of it is left, but all of the step up.
- static BYTE kind[0x1D],*list[1]={kind};static DWORD made[2]={bodyOffset};*(DWORD**)(kind+0x10)=made;kinds=list;
+ static BYTE kind[0x1D],*list[2]={kind};static DWORD made[2]={bodyOffset};*(DWORD**)(kind+0x10)=made;kinds=list;
  static BYTE him[bodyOffset+0x2C4],object[0x50],body[0x20];static BYTE* who=him;float* at=moved=(float*)(body+0x10);harry=&who;setAngles=(void*)seeAngles;*(BYTE**)(him+bodyOffset+0x148)=object;*(BYTE**)(object+0x4C)=body;
  stepWorld=(void*)oneStep;
  walkPart=.5f;stepSlowly(nullptr);assert(at[0]==2&&at[2]==-4);him[bodyOffset+0x2C0]=1;stepSlowly(nullptr);assert(at[0]==3&&at[1]==2&&at[2]==-6);walkPart=1;stepSlowly(nullptr);assert(at[0]==5&&at[2]==-10);
@@ -254,7 +255,7 @@ int main(int argc,char**){
   }
   assert(i?at[0]==640.5f&&at[1]==360.25f:at[0]==11&&at[1]==22);
  }
- testOptions(code+512);for(int i=0;i<2;i++){stepCalls[i]=code+640+i*16;*stepCalls[i]=0xE8;}stepSoundCall=code+800;*stepSoundCall=0xE8;stepFloorCall=code+864;*stepFloorCall=0xE8;potionStepCall=code+720;potionRayCode=code+736;*potionStepCall=0xE8;*potionRayCode=0xE9;findTextCode=code+704;memcpy(findTextCode,findTextBytes,9);
+ testOptions(code+512);for(int i=0;i<2;i++){stepCalls[i]=code+640+i*16;*stepCalls[i]=0xE8;}stepSoundCall=code+800;*stepSoundCall=0xE8;stepFloorCall=code+864;*stepFloorCall=0xE8;for(int i=0;i<2;i++){static const BYTE go[12]={0xFF,0x74,0x24,0x04,0xE8,0,0,0,0,0xC2,0x04,0};BYTE* c=code+960+i*16;memcpy(c,go,12);throughCalls[i]=c+4;*(DWORD*)(c+5)=(DWORD)fakeMoveCamera-(DWORD)c-9;}potionStepCall=code+720;potionRayCode=code+736;*potionStepCall=0xE8;*potionRayCode=0xE9;findTextCode=code+704;memcpy(findTextCode,findTextBytes,9);
  // As the game calls what places the wand: void(place, who, matrix), with the place in edx and both parameters on the stack.
  static const BYTE wandCall[18]={0x8B,0x54,0x24,0x04,0xFF,0x74,0x24,0x0C,0xFF,0x74,0x24,0x0C,0xFF,0xD2,0x83,0xC4,0x08,0xC3};BYTE* wand=code+768;memcpy(wand,wandCall,18);placeWandCode=wand+12;for(int i=0;i<2;i++){viewPlaceCode[i]=code+816+i*16;memcpy(viewPlaceCode[i],viewPlaceOld,5);viewPlaceCode[i][5]=0xC3;}faceViewCall=code+848;*faceViewCall=0xE8;sparksCall=code+864;*sparksCall=0xE8;for(int i=0;i<2;i++){static const BYTE reads[2][7]={{0xD9,0x80,0xE0,1,0,0,0xC3},{0xD9,0x80,0x70,3,0,0,0xC3}};memcpy(angleReads[i]=code+896+i*16,reads[i],7);}ownerCode=code+880;memcpy(ownerCode,ownerOld,5);ownerCode[5]=0;ownerCode[6]=0xC3;
  // "hooktest dxvk" expects DXVK next to the exe, plain "hooktest" expects the way back to Windows' own Direct3D 9.
@@ -352,15 +353,22 @@ BYTE* call=code+128;call[0]=0xE8;*(DWORD*)(call+1)=(DWORD)fakeQueue-(DWORD)call-
  float* mid=(float*)(state+0xB0);mid[0]=6.1f;mid[1]=feet[1]+bodyMiddle;mid[2]=5;auto again=[&]{firstPerson=false;viewFrame(b,look2,at,r,f,sh);firstPerson=true;viewFrame(b,look2,at,r,f,sh);};
  turnSeat(-1.5707963f);
  pictureTime();Sleep(30);{const float s=pictureTime();assert(s>.025f&&s<=.1f);}
+ // In the picture in which he goes through a door that leads elsewhere, the smooth place is still on the other side: the eyes are where it will be.
+ {again();float way0[3],stood[3];memcpy(way0,seat,12);memcpy(stood,feet,12);const float g=ground,m[16]={0,0,-1,0,0,1,0,0,1,0,0,0,300,-40,9,1};goThrough(m);feet[0]=stood[2]+300;feet[1]-=40;feet[2]=9-stood[0];
+  viewFrame(b,look2,at,r,f,sh);assert(near0(nowEyes[0],mid[2]+300)&&near0(nowEyes[1],g-40+eyeHeight+lift)&&near0(nowEyes[2],9-mid[0]));memcpy(feet,stood,12);memcpy(seat,way0,12);ground=g;memset(way,0,64);}
  // The body bobs, the eyes do not. A stair of 7 cm is taken in small steps, never too far, and a jump to another place at once.
  {again();const float was=nowEyes[1];mid[1]+=.03f;frameNo++;again();assert(near0(nowEyes[1],was));mid[1]-=.03f;frameNo--;
   float now=0,speed=0,most=0;for(int i=0;i<40;i++){const float then=now;follow(now,speed,.07f,dt);most=max(most,now-then);assert(now>=then&&now<.0701f);}assert(most<.007f&&now>.069f);follow(now,speed,3,dt);assert(now==3&&!speed);}
+ // A door that leads to a place 40 m down and turned by 90 degrees: the way the player sits and the height of the eyes go along, and so does the game's camera.
+ for(auto c:throughCalls){float was[3];memcpy(was,seat,12);seat[0]=1;seat[2]=0;const float g=ground,m[16]={0,0,-1,0,0,1,0,0,1,0,0,0,300,-40,9,1};cameraMoved=nullptr;((void(__stdcall*)(const float*))(c-4))(m);assert(cameraMoved==m&&near0(seat[0],0)&&near0(seat[2],-1)&&near0(ground,g-40));ground=g;memcpy(seat,was,12);}
  // after a talk the way the game's camera looks, after a pause as before
  {static BYTE manager[0x614],*m=manager;static DWORD kind;*(DWORD**)(manager+0x610)=&kind;static DWORD player;static BYTE skips,chapter,loaded,codec[8],*codecNow=codec;video=&player;videoSkips=&skips;decoder=&codecNow;chapterSkips=&chapter;chapterLoaded=&loaded;BYTE** was=cameraManager;cameraManager=&m;auto show=[&](DWORD k){kind=k;scenes=1;onScreen();};
  show(menuCamera);again();assert(near0(f[2],-1));show(railCamera);show(menuCamera);again();assert(near0(f[0],1));for(int i=0;i<settling;i++)show(0x82B63C);assert(!newView);turnSeat(-1.5707963f);
   // The fixed camera of a duel is a film, that of the Reparo lesson is play: the player looks where Harry does, not where it does.
   static DWORD phase=1;duelPhase=&phase;kind=staticCamera;scenes=1;assert(onScreen()&&!firstPerson&&newView);phase=0;scenes=1;assert(!onScreen()&&firstPerson&&fixedCamera);
-  *(float*)(him+facingOffset)=-1;viewFrame(b,look2,at,r,f,sh);assert(near0(seat[0],-1)&&near0(seat[2],0));*(float*)(him+facingOffset)=0;show(0x82B63C);assert(!fixedCamera);again();for(int i=0;i<settling;i++)show(0x82B63C);assert(!newView);turnSeat(-1.5707963f);
+  *(float*)(him+facingOffset)=-1;viewFrame(b,look2,at,r,f,sh);assert(near0(seat[0],-1)&&near0(seat[2],0));*(float*)(him+facingOffset)=0;
+ {float* stands=(float*)(him+0x40);stands[0]=70;stands[1]=30;stands[2]=-9;viewFrame(b,look2,at,r,f,sh);assert(near0(nowEyes[0],70)&&near0(nowEyes[1],30+eyeHeight+lift)&&near0(nowEyes[2],-9));} // beside such a camera the eyes are where he is
+ show(0x82B63C);assert(!fixedCamera);again();for(int i=0;i<settling;i++)show(0x82B63C);assert(!newView);turnSeat(-1.5707963f);
   // A video in the middle of play goes on the screen and can be skipped, walking on cannot.
   show(0x82B63C);assert(!canSkip&&!skips);player=1;kind=0x82B63C;scenes=1;assert(onScreen()&&canSkip&&skips);player=0;for(int i=0;i<settling;i++)show(0x82B63C);assert(!canSkip&&!newView);
   codec[4]=1;kind=0x82B63C;scenes=1;assert(onScreen()&&!canSkip);loaded=1;show(0x82B63C);assert(canSkip&&chapterFilm);skipScene(false);assert(!chapter);skipScene(true);assert(chapter);codec[4]=0;for(int i=0;i<settling;i++)show(0x82B63C);assert(!canSkip&&!newView);skipScene(true);assert(!chapter);skipScene(false);cameraManager=was;scenes=0;
@@ -377,16 +385,19 @@ BYTE* call=code+128;call[0]=0xE8;*(DWORD*)(call+1)=(DWORD)fakeQueue-(DWORD)call-
  // Pulling the trigger alone turns him to the view, though his back is to it.
  {Hands t={};t.tracked=1;t.right=straightAhead;useHands(t,straightAhead,false,dt);assert(!turnedBody);t.trigger=1;useHands(t,straightAhead,false,dt);assert(turnedBody&&near0(fabsf(turnedTo),3.1415927f));*(int*)(him+0x20E8)=2;*(int*)(him+0x20E4)=3;useHands(t,straightAhead,false,dt);assert(input->buttons==1);
  t.trigger=0;useHands(t,straightAhead,false,dt);assert(input->buttons==2);*(int*)(him+0x20E4)=0;useHands(t,straightAhead,false,dt);assert(!input->buttons);turnedBody=nullptr;} // what floats comes down with the trigger let go
- // It goes where the wand points, 15 times as far out as the hand, at 6 m/s at most. The stick pushes it as well, 7 m at most, and Harry stands still. Up throws it only in a hurry.
- {static BYTE thing[0x3C],shape[0xF0],lump[0x30];*(BYTE**)(him+0x2174)=thing;*(BYTE**)(thing+0x38)=shape;*(BYTE**)(shape+0xEC)=lump;float* p=(float*)(lump+0x10);const float side[2]={-seat[2],seat[0]};
+ // It goes where the wand points, 15 times as far out as the hand, at 6 m/s at most. The stick pushes it as well, 7 m at most, and Harry stands still.
+ // The hand cannot throw it while the trigger is held. Let go in a swing it flies: the game sees the button down and a way up; let go at rest, or right after it was lifted, it comes down.
+ {static BYTE thing[0x400],shape[0x50],lump[0x30],kind[0x1D];static DWORD made[4]={0,0,0x60,0};kind[0x1C]=1;*(DWORD**)(kind+0x10)=made;kinds[1]=kind;*(DWORD*)(thing+0x50)=1;*(DWORD*)(thing+0x60+0x2C0)=1;*(BYTE**)(thing+0x60+0x148)=shape;*(BYTE**)(shape+0x4C)=lump;*(BYTE**)(him+0x2170)=thing;float* p=(float*)(lump+0x10);const float side[2]={-seat[2],seat[0]};
  auto at=[&](float ahead,float right,const float* q){return fabsf(q[0]-nowEyes[0]-ahead*seat[0]-right*side[0])<.01f&&fabsf(q[1]-nowEyes[2]-ahead*seat[2]-right*side[1])<.01f;};
  p[0]=nowEyes[0]+3*seat[0];p[2]=nowEyes[2]+3*seat[2];*(int*)(him+0x20E4)=3;stepWorld=(void*)oneStep;
  Hands t={};t.tracked=1;t.trigger=1;t.right=straightAhead;useHands(t,straightAhead,false,dt);assert(leading&&at(3,0,leadTo));stepSlowly(nullptr);assert(near0(p[4],0)&&near0(p[6],0));
  t.right.m[2][3]=-.1f;useHands(t,straightAhead,false,dt);assert(at(4.6f,0,leadTo));stepSlowly(nullptr);assert(near0(p[4]*seat[0]+p[6]*seat[2],6)&&!p[5]);
  Pose& r=t.right;r.m[0][0]=r.m[2][2]=0;r.m[0][2]=-1;r.m[2][0]=1;useHands(t,straightAhead,false,dt);assert(at(.1f,4.5f,leadTo));
  t.ly=1;for(int i=0;i<180;i++)useHands(t,straightAhead,false,dt);assert(at(.1f,7,leadTo)&&!input->keys[DIK_W]&&!input->keys[DIK_S]&&!input->keys[DIK_A]&&!input->keys[DIK_D]);t.ly=0;
- input->dy=0;for(int i=0;i<30;i++){r.m[1][3]+=.5f*dt;useHands(t,straightAhead,false,dt);}const LONG slow=input->dy;for(int i=0;i<20;i++){r.m[1][3]+=1.5f*dt;useHands(t,straightAhead,false,dt);}assert(abs(slow)<200&&input->dy-slow<-300);
- *(int*)(him+0x20E4)=0;useHands(t,straightAhead,false,dt);assert(!leading);useHands(Hands(),straightAhead,false,dt);input->dx=input->dy=0;turnedBody=nullptr;*(BYTE**)(him+0x2174)=nullptr;}
+ auto letGo=[&](float speed,float before){int thrown=0;*(int*)(him+0x20E4)=0;t.trigger=1;useHands(t,straightAhead,false,dt);*(int*)(him+0x20E4)=3;input->dy=0;for(int i=0;i<(int)(before/dt);i++){r.m[1][3]+=speed*dt;useHands(t,straightAhead,false,dt);}assert(!input->dy);
+  t.trigger=0;for(int i=0;i<60;i++){useHands(t,straightAhead,false,dt);thrown+=input->buttons==1;}assert(input->buttons==2);return thrown?(int)-input->dy:0;};
+ {p[0]+=3*side[0];p[2]+=3*side[1];const int flies=letGo(1.5f,.8f);assert(fabsf(sinf(turnedTo-atan2f(p[0]-nowEyes[0],p[2]-nowEyes[2])))<.01f&&flies>300&&flies<450&&!letGo(.5f,.8f)&&!letGo(1.5f,.3f));}kind[0x1C]=0xFF;t.trigger=1;useHands(t,straightAhead,false,dt);assert(!leading); // a thing without a body
+ *(int*)(him+0x20E4)=0;useHands(t,straightAhead,false,dt);assert(!leading);useHands(Hands(),straightAhead,false,dt);input->dx=input->dy=0;turnedBody=nullptr;*(BYTE**)(him+0x2170)=nullptr;}
  // Reparo: with the first circle of the hand, slow and the other way round here, the game gets steady ones clockwise and the button stays down; they end when the hand rests or lets go.
  {fixedCamera=true;Hands t={};t.tracked=1;t.right=straightAhead;float x=0,y=0,turned=0,last=9;int down=0,late=0;input->dx=input->dy=0;auto draw=[&](float seconds,bool moves){static float at;for(int i=0;i<(int)(seconds/dt);i++){if(moves)at-=dt*4.5f;t.right.m[0][3]=.1f*cosf(at);t.right.m[1][3]=.1f*sinf(-at);
   useHands(t,straightAhead,false,dt);down+=input->buttons&1;const float dx=input->dx-x,dy=input->dy-y;x+=dx;y+=dy;late=dx||dy?0:late+1;if(hypotf(dx,dy)<12)continue;const float way=atan2f(dy,dx);if(last<9)turned+=atan2f(sinf(way-last),cosf(way-last));last=way;}};

@@ -111,7 +111,7 @@ frames('KB_PT_PC_CON_SHAKE',512,512,((124,29,227,215),on),((295,285,398,471),on)
 frames('KB_PT_PC_CON_STIR',512,512,((221,3,299,71),on),((151,158,229,228),on),((226,310,305,378),on),((292,414,370,483),on),rings=[(259,66+128*i,78,37) for i in range(4)])
 frames('KB_PT_PC_CON_Stupefy',256,256,((102,17,153,110),off),((102,145,153,238),on))
 frames('KB_PT_PC_CON_WING',1024,512,((90,66,165,202),off),((346,66,421,202),on),((559,66,634,202),on),((907,66,982,202),on),((46,322,121,458),on),((348,322,423,458),off),((602,322,677,458),off))
-frames('KB_PT_PC_CON_WING_THROW',256,512,((111,48,153,123),on),((111,157,153,232),on),((111,258,153,333),on),((111,386,153,461),on))
+frames('KB_PT_PC_CON_WING_THROW',256,512,((111,48,153,123),on),((111,157,153,232),on),((111,258,153,333),on),((111,386,153,461),off))
 # Two pictures, 128 high each, shown in turns; the game leaves the second one empty and so lets the keys blink.
 def pour(im):
     put(im,on,131,74,58,94);turning(im,131,76,50);side=Image.new('RGBA',(H,H));side.alpha_composite(on,((H-W)//2,0));put(im,side.rotate(75,Image.BICUBIC),131,192,94,94)
@@ -151,7 +151,7 @@ def controls():
             px,py=at(x,y);way=side if out else -side;lx=c+way*(w/2+(14 if out else 22));d.line([(px*k,py*k),((lx-way*26)*k,(ly-9)*k),(lx*k,(ly-9)*k)],fill=LINE,width=2*k);d.ellipse(((px-5)*k,(py-5)*k,(px+5)*k,(py+5)*k),fill=LIT,outline=DARK,width=k)
             a='rs' if way<0 else 'ls';tx=lx+way*10;text(tx,ly,name,30,LIT,True,a)
             for i,s in enumerate(lines):text(tx,ly+37+34*i,s,30,soft,False,a)
-    for x,name,lines in((66,'Spells',('Hold the right trigger and draw the','spell with your arm.','Leviosa: point and reach to steer,','arm up fast to throw it.')),
+    for x,name,lines in((66,'Spells',('Hold the right trigger and draw the','spell with your arm.','Leviosa: point and reach to steer,','swing and let go to throw.')),
      (566,'Potions',('Hold a bottle with trigger or grip:','left stick moves it, the wrist pours.','Stir in circles, fan the fire, wave','smoke away. Hold A to skip.')),
      (1066,'Duels',('Tap the right trigger to cast, hold','it still to charge. Hold it and draw','a circle: Expelliarmus. Tap the left','to shield, squeeze a grip to leap.','Caught: hold the trigger and swing.'))):
         text(x,592,name,36,LIT,True);rule(x,612,468)

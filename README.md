@@ -9,7 +9,7 @@ Play *Harry Potter and the Half-Blood Prince* (2009, PC) in first person with St
 ## Features
 
 - **First person, true stereo.** Hogwarts is drawn once for each eye and follows your head. Only broom flights and potions keep the game's third-person view.
-- **Spells with your arm.** Hold the trigger and draw the spell the game asks for. *Wingardium Leviosa* lifts what the wand points at; reach out, pull back or swing up to throw.
+- **Spells with your arm.** Hold the trigger and draw the spell the game asks for. *Wingardium Leviosa* lifts what the wand points at; reach out or pull back to steer it, swing and let go to throw it.
 - **Potions with your hands.** Point at a bottle, hold it, turn your wrist to pour, shake it, stir in circles, fan the fire and wave the smoke away. If you would rather not brew, hold **A** to skip.
 - **Menus and videos on a screen in front of you**, with a pointer for the menus. Right **A** skips videos, talks and scenes.
 - **VR Options inside the game's own menu**, with a picture of the controls. The game's tutorials show VR controllers instead of the mouse.
@@ -85,7 +85,7 @@ Names follow Meta Touch controllers.
 | Left grip | Previous target or page |
 | Left Y | Call Nearly Headless Nick |
 
-**Wingardium Leviosa:** look at an object about three metres away, hold the right trigger and swing your arm left and right. It floats for as long as you hold the trigger. Reach out or pull back to move it, or use the left stick. A quick swing up throws it; letting go drops it.
+**Wingardium Leviosa:** look at an object about three metres away, hold the right trigger and swing your arm left and right. It floats for as long as you hold the trigger. Reach out or pull back to move it, or use the left stick. To throw it, swing your arm and let go of the trigger while it moves; it flies straight away from you. Let go with a still hand and it comes down.
 
 **Potions:** point at a bottle and hold the right trigger or grip. The left stick sends it away or brings it nearer, your wrist pours. With nothing in your hand, hold the trigger and move your hand: circles stir, up and down fans the fire. Wave to clear smoke, no button needed. A skipped potion counts as brewed.
 

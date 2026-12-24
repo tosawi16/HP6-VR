@@ -45,12 +45,23 @@ static bool firstPerson;static const float* harryFeet=(float*)0xFCD550;static BY
 static const float bodyMiddle=.84f,eyeHeight=1.6f; // above his feet
 static float lift;                 // the player's eyes above Harry's, from the VR options (vr.h)
 static float seat[3],nowEyes[3],nowAhead[3],nowLook[3]; // Harry's eyes; the way the player's seat is turned and the way the game's camera is, both level; what that camera looks along
+// Near a camera that stands still harryFeet is not where he is: in the Incendio lesson it is 1.5 m above him and 1 m aside.
+static bool fixedCamera;           // it stands beside him and does not follow (lessons): the player looks where Harry does then, at first only: he turns to his subject, and following him loses the game's sign
+static BYTE* liveHarry();
+static const float* feet(){BYTE* h=fixedCamera?liveHarry():nullptr;return h?(float*)(h+0x40):harryFeet;}
+static float way[16];              // through the last door that leads elsewhere (goThrough)
 static void harryPlace(float at[3]){ // the middle of his body
+ const float* stands=feet();
  __try{
-  BYTE* p=*harry;const float* f;
-  if(p&&(p=*(BYTE**)(p+0x100))&&(p=*(BYTE**)(p+4))&&(p=*(BYTE**)(p+0x28))&&(f=(float*)(p+0xB0),hypotf(f[0]-harryFeet[0],f[2]-harryFeet[2])<1&&fabsf(f[1]-harryFeet[1]-bodyMiddle)<.6f)){memcpy(at,f,12);return;}
+  BYTE* p=*harry;
+  if(p&&(p=*(BYTE**)(p+0x100))&&(p=*(BYTE**)(p+4))&&(p=*(BYTE**)(p+0x28))){
+   const float* f=(float*)(p+0xB0);for(int go=0;go<2;go++){ // in the picture in which he goes through such a door this place is still on the other side at first
+    for(int i=0;i<3;i++)at[i]=go?f[0]*way[i]+f[1]*way[4+i]+f[2]*way[8+i]+way[12+i]:f[i];
+    if(hypotf(at[0]-stands[0],at[2]-stands[2])<1&&fabsf(at[1]-stands[1]-bodyMiddle)<.6f)return;
+   }
+  }
  }__except(EXCEPTION_EXECUTE_HANDLER){}
- for(int i=0;i<3;i++)at[i]=harryFeet[i]+(i==1?bodyMiddle:0);
+ for(int i=0;i<3;i++)at[i]=stands[i]+(i==1?bodyMiddle:0);
  static bool said;if(!said)note("frame %u: Harry's smooth place not found, steps are used",frameNo);said=true;
 }
 // How high the eyes are goes by the ground: the middle of the body that is drawn bobs 3 cm up and down with every step, and sways a little while he stands.
@@ -61,11 +72,26 @@ static void follow(float& now,float& speed,float to,float seconds){
 }
 static float since(LONGLONG& last){LARGE_INTEGER t,f;QueryPerformanceCounter(&t);QueryPerformanceFrequency(&f);const float s=(float)(t.QuadPart-last)/f.QuadPart;last=t.QuadPart;return s;} // seconds
 static float pictureTime(){static LONGLONG last;const float s=since(last);return s<.1f?s:.1f;} // since the last picture: the game often draws fewer than the headset shows. Once per picture.
+static float ground;
 static float groundHeight(){
- static float now,speed;static unsigned at;static LONGLONG last;
- if(at!=frameNo||fabsf(now-harryFeet[1])>.5f){follow(now,speed,harryFeet[1],since(last));at=frameNo;}
- return now;
+ static float speed;static unsigned at;static LONGLONG last;const float to=feet()[1];
+ if(at!=frameNo||fabsf(ground-to)>.5f){follow(ground,speed,to,since(last));at=frameNo;}
+ return ground;
 }
+// The castle is no one place: some of its doors lead somewhere far off in the level that is turned another way (five in the Grand Staircase, by 15 to 145
+// degrees). In the doorway the game moves Harry there and turns him and its camera, by this function (eax: camera manager, on the stack: a matrix, its last row
+// the way). The player goes with them, or the corridor behind the door would stand turned around him.
+static BYTE* throughCalls[2]={(BYTE*)0x445F93,(BYTE*)0x4C49DC};static void* moveCamera; // a door; Harry put somewhere by the story
+static void __stdcall goThrough(const float* m){
+ const float x=seat[0]*m[0]+seat[2]*m[8],z=seat[0]*m[2]+seat[2]*m[10],n=hypotf(x,z);if(n>.1f){seat[0]=x/n;seat[2]=z/n;}ground+=m[13];memcpy(way,m,64);
+}
+static __declspec(naked) void throughDoor(){__asm{
+ pushad
+ push dword ptr [esp+36]
+ call goThrough
+ popad
+ jmp moveCamera
+}}
 static const DWORD bodyOffset=0x2210,facingOffset=0x30;
 static BYTE** kinds=(BYTE**)0xD254C0; // of things, by the number at +50h: +10h a list of what they are made of and where, +1Ch the body's place in it
 static BYTE* liveHarry(){ // or null: nobody there, or his body is somewhere else than Harry's, and using it there would crash the game
@@ -78,7 +104,6 @@ static BYTE* liveHarry(){ // or null: nobody there, or his body is somewhere els
 // After a talk or a loading screen the player looks where the game's camera does: a lesson points it at its subject and keeps it there.
 // That camera still has its old direction in the first pictures and cuts to the new one a step (40 ms) later.
 static const int settling=20;static int newView=settling; // pictures for which the view goes with that camera; a pause starts none (onScreen)
-static bool fixedCamera;           // it stands beside him and does not follow (the Reparo lesson): the player looks where Harry does then
 // Potions: the player keeps his place at the table, while the game's camera moves along with a bottle (potions.h; tableAhead is zero until it is known).
 static bool potions;static float tableEye[3],tableAhead[3];
 static void viewFrame(const float right[3],const float look[3],const float place[3],float r[3],float f[3],float shift[3]){
@@ -97,11 +122,14 @@ static void* setAngles=(void*)0x563230;
 static bool inDuel(){BYTE* h=liveHarry();return h&&(*(DWORD*)(h+0x1630)&0x480000)==0x480000;}
 // Something floats at his wand (Wingardium Leviosa): the spell he casts is 2, its stage 3. The stick moves it then and he stands still.
 static bool floating(){BYTE* h=liveHarry();return h&&*(int*)(h+0x20E8)==2&&*(int*)(h+0x20E4)==3;}
-static float* floatingBody(){ // its place in the physics (x, y, z) and from +4 on its speed in metres a second, or null
+static float* bodyPlace(BYTE* thing){ // of anything in the level: x, y, z in the physics and from +4 on its speed in metres a second, or null
  __try{
-  BYTE* p=floating()?*(BYTE**)(liveHarry()+0x2174):nullptr;if(p)p=*(BYTE**)(p+0x38);if(p)p=*(BYTE**)(p+0xEC);return p?(float*)(p+0x10):nullptr;
+  const BYTE* kind=thing?kinds[*(DWORD*)(thing+0x50)]:nullptr;if(!kind||kind[0x1C]==0xFF)return nullptr;
+  const BYTE* b=thing+(*(DWORD**)(kind+0x10))[kind[0x1C]*2];if(!*(DWORD*)(b+0x2C0)||!*(BYTE**)(b+0x148))return nullptr;
+  BYTE* p=*(BYTE**)(*(BYTE**)(b+0x148)+0x4C);return p?(float*)(p+0x10):nullptr;
  }__except(EXCEPTION_EXECUTE_HANDLER){return nullptr;}
 }
+static float* floatingBody(){return floating()?bodyPlace(*(BYTE**)(liveHarry()+0x2170)):nullptr;}
 static bool leading;static float leadTo[2]; // the hand leads it (hands.h), to this x and z; how high it floats is up to the game
 static bool heldBySpell(){return *(int*)(liveHarry()+0x3A74)==5;} // only in a duel
 // Held by a spell (Levicorpus) he gets free at 1. The game adds .05 for every turn of the mouse, left or right, and takes .3 off in a second: easy for
@@ -124,10 +152,6 @@ static void turnHarry(float right,float enough=.999f){ // to where the player's 
 // How fast he goes is up to the game: a second of walking at 1.4 m/s, then a run at 3.6. So both halves of a step of the physics (ODE) are
 // its own, walls and stairs included, and then he is put back by the part of the way that is too much.
 static BYTE* stepCalls[2]={(BYTE*)0x5A3DDC,(BYTE*)0x5A3E1C};static void* stepWorld;static float walkPart=1; // of the game's speed
-static float* bodyPlace(){ // x, y, z of his body in the physics
- BYTE* b=liveHarry();if(b)b+=bodyOffset;if(!b||!*(DWORD*)(b+0x2C0)||!*(BYTE**)(b+0x148))return nullptr;
- BYTE* p=*(BYTE**)(*(BYTE**)(b+0x148)+0x4C);return p?(float*)(p+0x10):nullptr;
-}
 // The sounds of his steps come from the running animation, 2.6 a second however slowly he goes. So while he is slowed down they are left out,
 // and paceSteps plays them by the way he makes, with longer strides the faster he goes: 1.8 a second at 1.4 m/s, 2.3 at 2.5. The game has no
 // sound of Harry walking (his walk_left is empty), but on carpet and wood at Hogwarts one of the others walking, which he gets. Everywhere else
@@ -176,7 +200,7 @@ static void paceSteps(float way){ // metres in a step of the game, 0.04 s; the p
  }
 }
 static void __stdcall stepSlowly(void* world){
- float part=walkPart,*at=part<1?bodyPlace():nullptr,x=at?at[0]:0,z=at?at[2]:0;
+ float part=walkPart,*at=part<1?bodyPlace(liveHarry()):nullptr,x=at?at[0]:0,z=at?at[2]:0;
  if(float* p=leading?floatingBody():nullptr){const float dx=leadTo[0]-p[0],dz=leadTo[1]-p[2],v=6/max(1.f,hypotf(dx,dz));p[4]=dx*v;p[6]=dz*v;} // at most 6 m/s, as fast as the game itself; walls stop it
  ((void(__stdcall*)(void*))stepWorld)(world);
  if(at){at[0]=x+(at[0]-x)*part;at[2]=z+(at[2]-z)*part;paceSteps(hypotf(at[0]-x,at[2]-z));}
@@ -243,7 +267,7 @@ static void __stdcall noteOwner(BYTE* who){ // +2E0h: its middle
  const DWORD at=*partsEnd;if(ownersCount==4096||(ownersCount&&at<owners[ownersCount-1].from))ownersCount=0;
  owners[ownersCount].from=at;owners[ownersCount++].who=who;
  static unsigned frame;static float nearest;if(frame!=frameNo){frame=frameNo;nearest=.5f;harrysThing=nullptr;}
- const float* p=(float*)(who+0x2E0);float d[3]={p[0]-harryFeet[0],(p[1]-harryFeet[1]-bodyMiddle)*.2f,p[2]-harryFeet[2]},away=sqrtf(dot(d,d));if(away<nearest){nearest=away;harrysThing=who;}
+ const float *p=(float*)(who+0x2E0),*at0=feet();float d[3]={p[0]-at0[0],(p[1]-at0[1]-bodyMiddle)*.2f,p[2]-at0[2]},away=sqrtf(dot(d,d));if(away<nearest){nearest=away;harrysThing=who;}
 }
 static __declspec(naked) void nextOwner(){__asm{
  inc dword ptr [esp]

@@ -65,6 +65,15 @@ static void leadFloating(Hands& h,float seconds){
  away=max(2.f,min(7.f,away));if(hypotf(w.m[0][2],w.m[2][2])>.3f)angle=atan2f(-w.m[0][2],w.m[2][2]); // straight up it points nowhere
  const float s=sinf(angle+aside),c=cosf(angle+aside);leadTo[0]=x+away*(seat[0]*c-seat[2]*s);leadTo[1]=z+away*(seat[2]*c+seat[0]*s);
 }
+// It is thrown as in other VR games: a swing, and the trigger let go in it. For the game any way up with the button down throws, however slowly, so it gets that way
+// from here, and none from the hand. Whoever lets go right after lifting it only lets it down.
+static const float throwTime=.35f,swingSpeed=1;static float throwing; // seconds; metres a second; for how long the game still gets that way
+static void watchSwing(bool up,bool pull,const Pose& tip,float seconds){
+ static float floats,fast,speed[3],was[3];static bool pulled;
+ for(int i=0;i<3;i++){speed[i]+=((tip.m[i][3]-was[i])/max(.001f,seconds)-speed[i])*min(1.f,seconds/.03f);was[i]=tip.m[i][3];}
+ fast=max(sqrtf(dot(speed,speed)),fast*(1-seconds/.15f));throwing=up?throwing-seconds:0;floats=up?floats+seconds:0; // a hand is past its fastest when it lets go
+ if(pulled&&!pull&&floats>.5f&&fast>swingSpeed)throwing=throwTime;pulled=pull;
+}
 // Has the hand drawn a circle, either way round? Counts by how much its way has turned, every 2 cm; a sharp turn back is another gesture, and so is a flat loop.
 static bool circled(float right,float up,bool start){
  static float at[2],was[2],lo[2],hi[2],last,sum;if(start){at[0]=at[1]=was[0]=was[1]=sum=0;last=9;}
@@ -124,14 +133,19 @@ static void useHands(Hands h,const Pose& head,bool flat,float seconds){
  // Dark edges while walking or turning (vr.h shows them), at once with a turn in steps.
  float dark=optVignette/3.f*(turn?1:walk?walkPart:0);vignetteNow+=(dark-vignetteNow)*min(1.f,seconds*(dark>vignetteNow?10:4));if(turn&&optTurn<3)vignetteNow=dark;
  const Pose l=levelled(times(centre,head));Pose tip=h.right;for(int i=0;i<3;i++)tip.m[i][3]-=tip.m[i][2]*wandLength;
- bool press=held&Trigger&&!brew;const bool gestures=duel&&!heldBySpell(),chosen=duelButton(press&&(duel?gestures:me&&!leading),duel,tip,l,seconds);if(gestures)press=chosen;
+ const bool up=me&&floating();watchSwing(up,held&Trigger,tip,seconds);const bool thrown=throwing>0;
+ if(thrown){ // 420 counts. It flies the way he faces: on along the line from his eyes, over what the player held it in front of
+  InterlockedExchangeAdd(&input->dy,-(LONG)(1200*seconds));
+  if(const float* p=floatingBody()){const float x=p[0]-nowEyes[0],z=p[2]-nowEyes[2];turnHarry(atan2f(z*seat[0]-x*seat[2],x*seat[0]+z*seat[2]));}
+ }
+ bool press=held&Trigger&&!brew;const bool gestures=duel&&!heldBySpell(),chosen=duelButton(press&&(duel?gestures:me&&!up),duel,tip,l,seconds);if(gestures)press=chosen;
  if(circleAt<circleEnd){
   auto at=[](float t,int i){const float a=6.2832f/circleTime*max(0.f,min(circleEnd,t));return (LONG)(180*(i?1-cosf(a):sinf(a)));};
   if(gestures||!duel)for(int i=0;i<2;i++)InterlockedExchangeAdd(i?&input->dy:&input->dx,at(circleAt+seconds,i)-at(circleAt,i));
   circleAt+=seconds;gx=gy=0;
  }
  // In the game a floating thing stays up until the right button: here letting go of the trigger lets it down.
- input->buttons=(BYTE)((press?1:0)|(held&Shield||(me&&!(held&Trigger)&&floating())?2:0));
+ input->buttons=(BYTE)((press||thrown?1:0)|(held&Shield||(up&&!(held&Trigger)&&!thrown)?2:0));
  float x,y;input->pointing=0;
  if(brew){input->x=input->y=-1000;input->pointing=1;} // the game's own pointer would hang on the HUD
  if(flat&&h.tracked&&pointAt(h.right,x,y)){input->x=x**pointerWide;input->y=y**pointerHigh;input->pointing=1;}
@@ -146,16 +160,15 @@ static void useHands(Hands h,const Pose& head,bool flat,float seconds){
  if(cast){
   if(!drawing){before=tip;gx=gy=0;}
   float d[3];for(int i=0;i<3;i++)d[i]=tip.m[i][3]-before.m[i][3];before=tip;
-  if(circleAt<circleEnd)d[0]=d[1]=d[2]=0;
-  if(leading){d[0]=d[2]=0;if(d[1]<.8f*seconds)d[1]=0;} // up throws what floats, for the game however slowly: here only in a hurry, or it would fly off while it is led
+  if(circleAt<circleEnd||up)d[0]=d[1]=d[2]=0;
   const float counts=countsPerMetre*(duel?1.5f:1);
   if(LONG n=saveUp(gx,(d[0]*l.m[0][0]+d[2]*l.m[2][0])*counts,1))InterlockedExchangeAdd(&input->dx,n);
   if(LONG n=saveUp(gy,-d[1]*counts,1))InterlockedExchangeAdd(&input->dy,n);
  }else if(fly){steerBroom(h.right,seconds,!wasBroom);wasBroom=true;}
- if(me&&!fly&&!duel&&!fixedCamera&&(!cast||leading)){ // in a duel that camera is fixed on the opponent
+ if(me&&!fly&&!duel&&!fixedCamera&&(!cast||up)&&!thrown){ // in a duel that camera is fixed on the opponent
   const float near4=.07f; // 4 degrees: the smallest step the mouse can make
   if(LONG n=saveUp(rx,fabsf(lead)>near4&&!newView?lead*8:0,12))InterlockedExchangeAdd(&input->dx,n);
-  if(LONG n=saveUp(ry,fabsf(rise)>near4&&!leading?-rise*8:0,12))InterlockedExchangeAdd(&input->dy,n);
+  if(LONG n=saveUp(ry,fabsf(rise)>near4&&!up?-rise*8:0,12))InterlockedExchangeAdd(&input->dy,n);
  }
  drawing=cast;
 }
