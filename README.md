@@ -28,7 +28,7 @@ You need:
 
 Steps:
 
-1. Download **HP6VR-v0.15.zip** from the [latest release](https://github.com/tosawi16/HP6-VR/releases/latest).
+1. Download **HP6VR-v0.16.zip** from the [latest release](https://github.com/tosawi16/HP6-VR/releases/latest).
 2. Extract it into the game's main folder, the one that contains the `pc` folder. If Windows asks, let it merge the `pc` folders. No game file is replaced.
 3. Start SteamVR with the headset connected, then start the game as usual.
 
@@ -115,7 +115,7 @@ You need Visual Studio 2022 Community with the C++ desktop workload. The scripts
 
 ```text
 src\build.cmd      builds a test version into build\ and runs its tests
-src\release.cmd    builds the release into release\HP6VR-v0.15.zip
+src\release.cmd    builds the release into release\HP6VR-v0.16.zip
 ```
 
 `build.cmd` also copies the test version into `..\pc` if a copy of the game lies next to the repository. The test version keeps its saves apart from the normal ones and doesn't react to the real mouse and keyboard, so use `release.cmd` for a version to play. `src\pictures.py` draws the controller pictures.

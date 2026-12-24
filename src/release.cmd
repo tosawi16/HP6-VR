@@ -2,7 +2,7 @@
 rem Makes release\HP6VR-<version>.zip for players: unpacked into the game's main folder it puts the whole mod into "pc", next to hp6.exe.
 rem Only the files named here go in, never a file of the game, a log or a save. Run build.cmd first: it runs the tests.
 setlocal
-set V=v0.15
+set V=v0.16
 call "C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Auxiliary\Build\vcvars32.bat" >nul || exit /b 1
 cd /d "%~dp0"
 if exist ..\release rmdir /s /q ..\release
